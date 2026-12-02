@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="height:100%;">
 <head>
 <meta charset="UTF-8">
 <title>Ball Analytics - Game Tracker Matrix</title>
@@ -27,8 +27,9 @@
     color: var(--text-main); 
     margin:0; padding:0; 
     display: flex; flex-direction: column; 
-    height: 100vh; width: 100vw; 
+    height: 100vh; height: 100dvh; width: 100vw; 
     overflow: hidden; 
+    padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; 
     user-select: none;
     -webkit-user-select: none;
   }
@@ -75,22 +76,22 @@
   .tab-item.active { background: var(--bg-surface); color: var(--primary); border-bottom: 3px solid var(--primary); }
 
   /* --- MAIN WORKSPACE WORKFLOW --- */
-  .app-container { display: none; flex: 1; overflow: hidden; width: 100%; flex-direction: column; }
+  .app-container { display: none; flex: 1; min-height: 0; overflow: hidden; width: 100%; flex-direction: column; }
   .app-container.active { display: flex; }
-  .workspace-grid { display: flex; flex: 1; overflow: hidden; }
+  .workspace-grid { display: flex; flex: 1; min-height: 0; overflow: hidden; }
   
   /* --- COURT PANE --- */
-  .court-console { flex: 0 0 42%; background: var(--bg-surface); display: flex; flex-direction: column; border-right: 2px solid var(--border-color); position: relative; min-width: 320px; }
+  .court-console { flex: 0 0 42%; background: var(--bg-surface); display: flex; flex-direction: column; border-right: 2px solid var(--border-color); position: relative; min-width: 320px; min-height: 0; }
   .court-wrapper { position: relative; width: 95%; margin: 8px auto; text-align: center; }
   canvas.court-canvas { background: #16161c; border: 2px solid var(--border-color); border-radius: 8px; width: 100%; height: auto; aspect-ratio: 500/470; touch-action: none; }
   
   /* --- PLAY FEED LOG --- */
-  .live-feed-panel { flex: 1; background: var(--bg-main); border-top: 1px solid var(--border-color); overflow-y: auto; display: flex; flex-direction: column; }
+  .live-feed-panel { flex: 1; min-height: 0; background: var(--bg-main); border-top: 1px solid var(--border-color); overflow-y: auto; display: flex; flex-direction: column; }
   .feed-header { font-size: 0.7rem; font-weight: bold; color: var(--text-muted); text-transform: uppercase; padding: 8px 12px; background: #0e0e12; border-bottom: 1px solid var(--border-color); letter-spacing: 0.5px; position: sticky; top: 0; z-index: 5; }
   .feed-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid #141419; font-size: 0.8rem; animation: fadeIn 0.2s ease-in-out; }
   
   /* --- MATRIX ROSTER STATS GRID --- */
-  .roster-interaction-vault { flex: 1; overflow-y: auto; background: var(--bg-main); padding: 12px; display: flex; flex-direction: column; gap: 16px; }
+  .roster-interaction-vault { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg-main); padding: 12px 12px 90px 12px; display: flex; flex-direction: column; gap: 16px; }
   
   .player-control-row { 
     background: var(--bg-surface); 
@@ -173,7 +174,7 @@
   .foul-alert-banner { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(231, 76, 60, 0.15); border-radius:10px; display:flex; align-items:center; justify-content:center; pointer-events:none; font-weight:900; color: var(--error); font-size: 1.1rem; letter-spacing: 2px; }
 
   /* --- DATA TABLES --- */
-  .table-scroll-shield { flex: 1; overflow: auto; background: var(--bg-main); margin: 12px; border-radius: 8px; border: 1px solid var(--border-color); }
+  .table-scroll-shield { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; background: var(--bg-main); margin: 12px; border-radius: 8px; border: 1px solid var(--border-color); }
   table.analytics-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; text-align: center; min-width: 700px; }
   table.analytics-table th { background: var(--bg-surface-elevated); padding: 12px 6px; color: var(--primary); font-weight: 700; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border-color); }
   table.analytics-table td { padding: 10px 6px; border-bottom: 1px solid #141419; color: #e1e1e6; }
@@ -475,7 +476,7 @@ header {
           <button class="cta-btn" style="background:rgba(255,255,255,0.05); color:#fff; font-size:0.75rem; padding:6px 12px; border:1px solid var(--border-color);" onclick="exportGameData('json', false)">EXPORT JSON</button>
         </div>
     </div>
-    <div style="display:flex; flex:1; overflow:hidden;">
+    <div style="display:flex; flex:1; min-height:0; overflow:hidden;">
        <div style="flex: 0 0 220px; background:#0c0c0f; padding:10px; display:flex; flex-direction:column; align-items:center; border-right:1px solid var(--border-color);">
           <canvas id="liveShotMap" width="500" height="470" style="max-width:100%; height:auto; background:#16161c; border-radius:6px; border:1px solid var(--border-color); cursor:pointer;" onclick="renderLiveMap(null)"></canvas>
           <span style="font-size:0.6rem; color:var(--text-muted); margin-top:6px; text-align:center;">Click map or player name to filter</span>
@@ -521,7 +522,7 @@ header {
     <div id="atab-history" class="atab" onclick="switchAnalyticsTab('history')" style="flex:1; text-align:center; padding:11px 5px; cursor:pointer; font-size:0.75rem; font-weight:700; color:var(--text-muted); border-bottom:2px solid transparent; text-transform:uppercase; letter-spacing:1px;">All Games</div>
   </div>
 
-  <div id="apane-live" style="flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px;">
+  <div id="apane-live" style="flex:1; min-height:0; overflow-y:auto; padding:16px 16px 90px 16px; display:flex; flex-direction:column; gap:14px;">
     <div id="an-kpis" style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px;"></div>
     <div style="display:flex; gap:14px; flex-wrap:wrap;">
       <div style="flex:1.6; min-width:260px; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:10px; overflow:hidden;">
@@ -564,7 +565,7 @@ header {
     </div>
   </div>
 
-  <div id="apane-history" style="flex:1; display:none; overflow-y:auto;">
+  <div id="apane-history" style="flex:1; min-height:0; display:none; overflow-y:auto; padding-bottom:90px;">
     <div class="analytics-grid-layout">
       <div class="analytics-panel-card">
         <h3 style="margin:0 0 15px 0; font-size:0.9rem; color:var(--primary); text-transform:uppercase;">Shot Zone Map</h3>
