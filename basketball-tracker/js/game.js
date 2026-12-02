@@ -1,12 +1,17 @@
 // Player & stats management
 const players = [
- {num:11,name:"Doug Spencer"},
-  {num:21,name:"Andrew Metheny"},
-   {num:22,name:"Evan Norris"},
-    {num:24,name:"Cristian Garcia"},
-     {num:25,name:"Trenton Metheny"},
-      {num:40,name:"Taylor Hines"}
-      ];
+ {num:1,name:"Drew Spencer"},
+ {num:2,name:"Cooper Stamps"},
+ {num:13,name:"Tristan Rowe"},
+ {num:20,name:"Maceo Dalafu"},
+ {num:22,name:"Doug Spencer"},
+ {num:23,name:"Luke Uphoff"},
+ {num:25,name:"Trent Metheny"},
+ {num:33,name:"Andrew Metheny"},
+ {num:34,name:"Christian Garcia"},
+ {num:40,name:"Evan Norris"},
+ {num:44,name:"Taylor Hines"}
+];
 
       const stats = ["2pt Make","2pt Miss","3pt Make","3pt Miss","Assist","Rebound","Steal","Turnover","Block","Foul"];
 

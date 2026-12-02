@@ -68,6 +68,14 @@
   button.ft-make { background: #2e7d32; } 
   button.ft-miss { background: #c62828; }
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Ball Tracker">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
 </head>
 <body>
 
@@ -178,12 +186,17 @@
 <script>
 // --- CONFIGURATION ---
 const playerMeta = [
-    {num:11,name:"Doug Spencer"},
-    {num:21,name:"Andrew Metheny"},
-    {num:22,name:"Evan Norris"},
-    {num:24,name:"Cristian Garcia"},
-    {num:25,name:"Trenton Metheny"},
-    {num:40,name:"Taylor Hines"}
+    {num:1,name:"Drew Spencer"},
+    {num:2,name:"Cooper Stamps"},
+    {num:13,name:"Tristan Rowe"},
+    {num:20,name:"Maceo Dalafu"},
+    {num:22,name:"Doug Spencer"},
+    {num:23,name:"Luke Uphoff"},
+    {num:25,name:"Trent Metheny"},
+    {num:33,name:"Andrew Metheny"},
+    {num:34,name:"Christian Garcia"},
+    {num:40,name:"Evan Norris"},
+    {num:44,name:"Taylor Hines"}
 ];
 
 // --- STATE ---
@@ -477,6 +490,11 @@ function archiveCurrentGame() {
 function deleteGame(id) { if(confirm("Delete?")) { let arc = JSON.parse(localStorage.getItem('ball_archives') || "[]"); arc = arc.filter(g => g.id !== id); localStorage.setItem('ball_archives', JSON.stringify(arc)); switchTab('archive'); renderSetupHistory(); } }
 function clearArchives() { if(confirm("Clear all?")) { localStorage.clear(); location.reload(); } }
 
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
 </script>
 </body>
 </html>
