@@ -2,74 +2,269 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Pro Ball Tracker - Live Session</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ball Analytics - Game Tracker Matrix</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
-  /* --- GLOBAL STYLES --- */
-  body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background:#111; color:#fff; margin:0; padding:0; display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; }
-  
-  /* --- OVERLAYS --- */
-  #setupOverlay, #assistOverlay, #recapOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #111; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
-  #assistOverlay, #recapOverlay { display: none; flex-direction: column; background: rgba(0,0,0,0.98); z-index: 1100; }
-  
-  /* --- SETUP CARDS --- */
-  .setup-card { background: #222; padding: 25px; border-radius: 12px; border: 1px solid #444; width: 100%; max-width: 450px; text-align: center; max-height: 90vh; display: flex; flex-direction: column; }
-  .setup-scroll { flex: 1; overflow-y: auto; margin: 15px 0; border: 1px solid #333; border-radius: 8px; background: #1a1a1a; padding: 10px; }
-  .mini-archive-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #333; font-size: 0.8rem; }
-  
-  /* --- BUTTONS --- */
-  .start-btn { width: 100%; padding: 14px; background: #00ffcc; color: #000; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 1rem; margin-top:10px; flex-shrink: 0; }
-  .view-btn { background: #007bff; color: white; border: none; padding: 4px 10px; border-radius: 4px; font-size: 0.7rem; cursor: pointer; margin-left: 10px; }
-  .del-btn-small { background: #b71c1c; color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 0.65rem; cursor: pointer; font-weight: bold; }
-  
-  /* --- HEADER & SCOREBOARD --- */
-  header { background:#1a1a1a; padding:10px 15px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #333; flex-shrink: 0; }
-  .score-board { font-size: 1.4rem; font-weight:bold; color:#00ffcc; }
-  
-  /* --- NAVIGATION TABS --- */
-  .tabs { display: flex; background: #000; border-bottom: 1px solid #333; flex-shrink: 0; }
-  .tab { flex: 1; text-align: center; padding: 14px 2px; cursor: pointer; font-size: 0.75rem; font-weight: bold; color: #666; text-transform: uppercase; }
-  .tab.active { background: #1a1a1a; color: #00ffcc; border-bottom: 3px solid #00ffcc; }
-  
-  /* --- LAYOUT SECTIONS --- */
-  .section { display: none; flex: 1; overflow: hidden; width: 100%; flex-direction: column; }
-  .section.active { display: flex; }
-  .main-container { display: flex; flex: 1; overflow: hidden; }
-  .left-side { flex: 0 0 45%; background: #222; display: flex; flex-direction: column; border-right: 2px solid #333; position: relative; }
-  .scroll-container { flex: 1; overflow-y: auto; background: #111; }
-  
-  /* --- CANVAS (COURT) --- */
-  canvas { background: #d2691e; border: 2px solid #fff; border-radius: 4px; width: 95%; margin: 5px auto; touch-action: none; }
-  
-  /* --- DATA TABLES --- */
-  table { width: 100%; border-collapse: collapse; font-size: 0.5rem; text-align: center; }
+  /* --- DESIGN SYSTEM --- */
+  :root {
+    --bg-main: #0a0a0c;
+    --bg-surface: #141419;
+    --bg-surface-elevated: #1e1e24;
+    --border-color: #2a2a35;
+    --primary: #00ffcc;
+    --primary-glow: rgba(0, 255, 204, 0.25);
+    --secondary: #3498db;
+    --success: #2ecc71;
+    --error: #e74c3c;
+    --warning: #f1c40f;
+    --text-main: #ffffff;
+    --text-muted: #8e8e9f;
+  }
 
-  th { background: #333; padding: 8px 1px; color: #00ffcc; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #444; }
-  td { padding: 8px 1px; border: 1px solid #222; }
-  .player-link { color: #00ffcc; text-decoration: underline; cursor: pointer; font-weight: bold; }
+  body { 
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+    background: var(--bg-main); 
+    color: var(--text-main); 
+    margin:0; padding:0; 
+    display: flex; flex-direction: column; 
+    height: 100vh; width: 100vw; 
+    overflow: hidden; 
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* --- MODAL OVERLAYS & INTERFACES --- */
+  .modal-overlay { 
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+    background: rgba(5, 5, 7, 0.95); z-index: 2500; 
+    display: flex; align-items: center; justify-content: center; 
+    padding: 20px; box-sizing: border-box; backdrop-filter: blur(8px);
+  }
   
-  /* --- ARCHIVE CARDS --- */
-  .archive-card { background: #222; margin: 10px; padding: 15px; border-radius: 8px; border-left: 4px solid #00ffcc; display: flex; justify-content: space-between; align-items: center; }
+  .dashboard-card { 
+    background: var(--bg-surface); padding: 30px; border-radius: 16px; 
+    border: 1px solid var(--border-color); width: 100%; max-width: 800px; 
+    max-height: 85vh; display: flex; flex-direction: column; 
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6); 
+  }
+
+  .split-pane { display: flex; gap: 20px; flex: 1; min-height: 0; margin-top: 15px; }
+  .pane-left { flex: 1; display: flex; flex-direction: column; gap: 12px; background: var(--bg-surface-elevated); padding: 18px; border-radius: 12px; border: 1px solid var(--border-color); overflow-y: auto; }
+  .pane-right { flex: 1.3; display: flex; flex-direction: column; background: #0c0c0f; padding: 18px; border-radius: 12px; border: 1px solid var(--border-color); min-height: 0; }
+
+  /* --- UI COMPONENTS --- */
+  .input-field { 
+    width: 100%; padding: 12px; background: var(--bg-main); color: #fff; 
+    border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.95rem; 
+    box-sizing: border-box; transition: all 0.2s; 
+  }
+  .input-field:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 8px var(--primary-glow); }
   
-  /* --- PLAYER ENTRY ROWS --- */
-  .player-row { background: #1a1a1a; border-bottom: 1px solid #2a2a2a; padding: 8px 4px; display: flex; align-items: center; gap: 4px; }
-  .player-row.fouled-out { opacity: 0.5; pointer-events: none; position: relative; }
-  .player-row.fouled-out::after { content: "FOULED OUT"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: red; font-weight: bold; font-size: 1rem; text-shadow: 1px 1px 2px black; }
-  .player-info { width: 55px; font-size: 0.7rem; font-weight: bold; color: #00ffcc; flex-shrink: 0; }
+  .form-group { text-align: left; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .form-group label { font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* --- APP ARCHITECTURE HEADER --- */
+  header { background: var(--bg-surface); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+  .score-banner { font-size: 1.6rem; font-weight: 800; color: var(--primary); letter-spacing: -0.5px; }
   
-  /* --- ENTRY BUTTON GRID --- */
-  .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; flex: 1; }
-  button.statBtn { background: #2b2b2b; color: #ddd; border: 1px solid #444; padding: 12px 0; border-radius: 4px; font-size: 0.55rem; font-weight: bold; cursor: pointer; user-select: none; }
-  button.statBtn.pending { border: 1px solid #00ffcc; background: #333; color: #fff; }
+  .q-pill { background: #1c1c24; color: var(--text-muted); border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 30px; font-size: 0.8rem; font-weight: 700; cursor: pointer; margin: 0 3px; transition: all 0.2s; }
+  .q-pill.active { background: var(--primary); color: #000; border-color: var(--primary); box-shadow: 0 0 12px var(--primary-glow); }
+
+  .tabs-nav { display: flex; background: var(--bg-main); border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+  .tab-item { flex: 1; text-align: center; padding: 15px 5px; cursor: pointer; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; }
+  .tab-item.active { background: var(--bg-surface); color: var(--primary); border-bottom: 3px solid var(--primary); }
+
+  /* --- MAIN WORKSPACE WORKFLOW --- */
+  .app-container { display: none; flex: 1; overflow: hidden; width: 100%; flex-direction: column; }
+  .app-container.active { display: flex; }
+  .workspace-grid { display: flex; flex: 1; overflow: hidden; }
   
-  /* --- BUTTON COLORS --- */
-  button.make { background: #1b5e20; } 
-  button.miss { background: #b71c1c; }
-  button.ft-make { background: #2e7d32; } 
-  button.ft-miss { background: #c62828; }
+  /* --- COURT PANE --- */
+  .court-console { flex: 0 0 42%; background: var(--bg-surface); display: flex; flex-direction: column; border-right: 2px solid var(--border-color); position: relative; min-width: 320px; }
+  .court-wrapper { position: relative; width: 95%; margin: 8px auto; text-align: center; }
+  canvas.court-canvas { background: #16161c; border: 2px solid var(--border-color); border-radius: 8px; width: 100%; height: auto; aspect-ratio: 500/470; touch-action: none; }
+  
+  /* --- PLAY FEED LOG --- */
+  .live-feed-panel { flex: 1; background: var(--bg-main); border-top: 1px solid var(--border-color); overflow-y: auto; display: flex; flex-direction: column; }
+  .feed-header { font-size: 0.7rem; font-weight: bold; color: var(--text-muted); text-transform: uppercase; padding: 8px 12px; background: #0e0e12; border-bottom: 1px solid var(--border-color); letter-spacing: 0.5px; position: sticky; top: 0; z-index: 5; }
+  .feed-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid #141419; font-size: 0.8rem; animation: fadeIn 0.2s ease-in-out; }
+  
+  /* --- MATRIX ROSTER STATS GRID --- */
+  .roster-interaction-vault { flex: 1; overflow-y: auto; background: var(--bg-main); padding: 12px; display: flex; flex-direction: column; gap: 16px; }
+  
+  .player-control-row { 
+    background: var(--bg-surface); 
+    border: 1px solid var(--border-color); 
+    border-radius: 12px; 
+    padding: 16px; 
+    display: flex; 
+    flex-direction: column;   
+    gap: 14px;                
+    position: relative; 
+  }
+
+  .player-identity-card { 
+    width: 100%; 
+    display: flex; 
+    flex-direction: row;     
+    align-items: center; 
+    gap: 12px;
+    text-align: left;
+  }
+  .player-identity-card .num { font-weight: 900; font-size: 1.2rem; color: var(--primary); line-height: 1; }
+  .player-identity-card .name { font-size: 0.9rem; color: var(--text-main); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .matrix-action-grid { 
+    display: grid; 
+    grid-template-columns: repeat(2, 1fr); 
+    gap: 12px;                             
+    width: 100%; 
+  }
+  
+  .matrix-action-grid .sub-group-container { 
+    display: flex; 
+    gap: 8px;                              
+    grid-column: span 1; 
+  }
+  
+  button.action-trigger { 
+    background: #1c1c24; 
+    color: #e1e1e6; 
+    border: 1px solid var(--border-color); 
+    padding: 20px 0;                       
+    border-radius: 10px; 
+    font-size: 0.85rem;                    
+    font-weight: 700; 
+    cursor: pointer; 
+    transition: all 0.15s; 
+    outline: none; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    flex: 1;
+  }
+  button.action-trigger:active { transform: scale(0.97); }
+  button.action-trigger.pending-shot { border-color: var(--primary) !important; background: rgba(0,255,204,0.1) !important; color: #fff !important; }
+  
+  button.action-trigger.make-btn { background: #143d28; color: var(--success); border-color: #1b5235; }
+  button.action-trigger.miss-btn { background: #421c1c; color: var(--error); border-color: #5c2626; }
+  button.action-trigger.ft-btn { background: #1c2b36; color: #5dade2; border-color: #243e52; }
+  
+  #miniLogList { flex: 1; overflow-y: auto; padding-bottom: 100px; -webkit-overflow-scrolling: touch; }
+
+  /* --- WIDENED & EVENED OUT ASSIST GRID (3.9 Standard) --- */
+  .widen-dialog-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .widen-dialog-grid button {
+    padding: 18px 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    border-radius: 10px;
+    width: 100%;
+  }
+
+  /* --- FOUL AND WARNING GRAPHICS --- */
+  .player-control-row.fouled-out-lock { opacity: 0.25; pointer-events: none; }
+  .foul-alert-banner { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(231, 76, 60, 0.15); border-radius:10px; display:flex; align-items:center; justify-content:center; pointer-events:none; font-weight:900; color: var(--error); font-size: 1.1rem; letter-spacing: 2px; }
+
+  /* --- DATA TABLES --- */
+  .table-scroll-shield { flex: 1; overflow: auto; background: var(--bg-main); margin: 12px; border-radius: 8px; border: 1px solid var(--border-color); }
+  table.analytics-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; text-align: center; min-width: 700px; }
+  table.analytics-table th { background: var(--bg-surface-elevated); padding: 12px 6px; color: var(--primary); font-weight: 700; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border-color); }
+  table.analytics-table td { padding: 10px 6px; border-bottom: 1px solid #141419; color: #e1e1e6; }
+  
+  .cta-btn { background: var(--primary); color: #000; font-weight: 700; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
+  .cta-btn:hover { background: #00e6b8; box-shadow: 0 4px 15px var(--primary-glow); }
+  .secondary-btn { background: #22222b; color: #fff; border: 1px solid var(--border-color); }
+
+  .analytics-grid-layout { display: flex; gap: 20px; padding: 20px; overflow-y: auto; height: 100%; box-sizing: border-box; }
+  .analytics-panel-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+
+  #readOnlyBanner { display: none; background: var(--error); color: #fff; text-align: center; font-weight: 800; font-size: 0.8rem; padding: 6px; text-transform: uppercase; letter-spacing: 1.5px; border-bottom: 1px solid rgba(0,0,0,0.3); }
+
+  /* --- REVISED POPOVER LAYER SYSTEM (HIGHER Z-INDEX) --- */
+  .stat-term {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    color: var(--primary);
+    border-bottom: 1px dashed var(--primary);
+    padding-bottom: 2px;
+  }
+  .stat-term-checkbox { display: none; }
+/* Update these specific properties in your existing CSS */
+.stat-term-popover {
+  display: none;
+  position: absolute;
+  bottom: 140%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--primary);
+  color: #ffffff;
+  padding: 12px 16px;
+  border-radius: 10px;
+  width: 250px;
+  box-shadow: 0 12px 35px rgba(0, 255, 204, 0.45);
+  
+  /* CRITICAL FIXES: Elevate layer above the header and prevent parent clipping */
+  z-index: 9999 !important; 
+  white-space: normal;
+}
+
+/* Ensure the header sits below active overlays */
+header {
+  background: var(--bg-surface);
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+  z-index: 100; /* Keeps header structured but below popovers */
+}
+
+  .stat-term-popover strong {
+    color: var(--primary);
+    font-size: 0.9rem;
+    display: block;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 4px;
+  }
+  .stat-term-popover code {
+    display: block;
+    background: #0a0a0c;
+    padding: 4px 6px;
+    border-radius: 4px;
+    margin-top: 6px;
+    font-family: monospace;
+    color: var(--warning);
+    font-size: 0.75rem;
+  }
+  .stat-term-popover::after {
+    content: "";
+    position: absolute;
+    top: 100%; left: 50%;
+    margin-left: -6px;
+    border-width: 6px;
+    border-style: solid;
+    border-color: var(--primary) transparent transparent transparent;
+  }
+  .stat-term-checkbox:checked ~ .stat-term-popover {
+    display: block;
+    animation: fadeIn 0.15s ease-in-out;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(2px) translateX(-50%); } to { opacity: 1; transform: translateY(0) translateX(-50%); } }
 </style>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#0a0a0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -77,419 +272,986 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
 </head>
-<body>
+<body onclick="handleGlobalPopoverDismissal(event)">
 
-<div id="recapOverlay">
-    <h2 id="recapTitle" style="color:#00ffcc; margin:0; padding:10px;">Game Recap</h2>
-    <div id="recapFilterMsg" style="color:#00ffcc; font-size:0.8rem; margin-bottom:5px;">Viewing: ALL SHOTS</div>
-    <div style="display: flex; gap: 10px; width: 100%; max-width: 800px; flex-wrap: wrap; justify-content: center;">
-        <canvas id="recapShotMap" width="500" height="470" style="max-width: 250px; height: auto;"></canvas>
-        <div style="flex: 1; min-width: 300px; max-height: 40vh; overflow-y: auto; background: #111; border-radius: 8px;">
-          <table id="recapTable">
-    <thead>
-        <tr>
-            <th>#</th>
-            <th>NAME</th>
-            <th>PTS</th>
-            <th>FG%</th>
-            <th>2P</th>
-            <th>3P</th>
-            <th>FT</th>
-            <th>AST</th>
-            <th>OR</th>
-            <th>DR</th>
-            <th>TOT</th>
-            <th>STL</th> <th>TO</th>  <th>PF</th>  </tr>
-    </thead>
-    <tbody id="recapBody"></tbody>
-</table>
+<div id="readOnlyBanner">⚠️ Historical Archive Mode — <span style="text-decoration: underline; cursor:pointer;" onclick="exitReadOnlyMode()">Exit Back to App Setup</span></div>
 
-        </div>
-    </div>
-    <button class="start-btn" style="width: 200px; background: #555; color: white; margin-top: 15px;" onclick="document.getElementById('recapOverlay').style.display='none'">CLOSE</button>
-</div>
-
-<div id="setupOverlay">
-  <div class="setup-card">
-    <h1 style="color:#00ffcc; margin:0; font-size: 1.5rem;">GAME SETUP</h1>
-    <input type="text" id="oppName" placeholder="Next Opponent..." style="width:100%; padding:14px; background:#333; color:white; border:1px solid #555; border-radius:6px; box-sizing:border-box; margin-top:10px;">
-    <div style="margin-top:20px; font-size:0.85rem; color:#888; text-align:left; font-weight: bold;">PREVIOUS GAMES:</div>
-    <div class="setup-scroll" id="setupHistoryList"></div>
-    <button class="start-btn" onclick="startGame()">START NEW SESSION</button>
-    <button id="resumeBtn" class="start-btn" style="background:#f1c40f; display:none;" onclick="resumeGame()">RESUME CURRENT</button>
+<div id="assistOverlay" class="modal-overlay" style="display: none;">
+  <div class="dashboard-card" style="max-width: 480px; padding: 25px;">
+    <h2 style="color: var(--primary); margin: 0 0 4px 0; font-size: 1.4rem;">RECORD ASSIST</h2>
+    <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0 0 20px 0;">Select the teammate who delivered the pass leading directly to this basket.</p>
+    <div id="assistGrid" class="widen-dialog-grid"></div>
+    <button class="action-trigger miss-btn" style="margin-top: 16px; width: 100%; border-radius: 10px; font-weight: 700; padding: 16px 0;" id="noAssistBtn">UNASSISTED FIELD GOAL</button>
   </div>
 </div>
 
-<div id="assistOverlay">
-  <h2 style="color:#00ffcc">ASSIST CREDIT:</h2>
-  <div id="assistGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:90%; max-width:400px;"></div>
-  <button class="start-btn" style="margin-top:20px; width:90%; max-width:400px; background:#555; color:white;" onclick="closeAssist(null)">NO ASSIST</button>
+<div id="subMetricOverlay" class="modal-overlay" style="display: none;">
+  <div class="dashboard-card" style="max-width: 450px;">
+    <h2 id="subMetricTitle" style="color: var(--primary); margin: 0 0 5px 0;">TURNOVER TYPE</h2>
+    <p style="color: var(--text-muted); font-size: 0.8rem; margin: 0 0 20px 0;">Select the sub-type for this event.</p>
+    <div id="subMetricGrid" class="widen-dialog-grid"></div>
+    <button class="cta-btn secondary-btn" style="margin-top: 15px; width: 100%;" onclick="closeSubMetricModal()">CANCEL</button>
+  </div>
+</div>
+
+<div id="recapOverlay" class="modal-overlay" style="display: none; z-index: 2600;">
+  <div class="dashboard-card" style="max-width: 900px; height: 90vh;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:12px; flex-shrink:0;">
+      <div>
+        <h2 id="recapTitle" style="color: var(--primary); margin: 0; font-size: 1.3rem;">GAME RECAP</h2>
+        <div id="recapMetaLine" style="color: var(--text-muted); font-size: 0.75rem; margin-top: 2px;"></div>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="cta-btn" style="background:var(--success); font-size:0.8rem; padding:8px 16px;" id="recapInspectBtn">INSPECT LIVE MODULES</button>
+        <button class="cta-btn" style="background:var(--secondary); font-size:0.8rem; padding:8px 16px;" onclick="exportGameData('csv', true)">EXPORT CSV</button>
+        <button class="cta-btn secondary-btn" style="font-size:0.8rem; padding:8px 16px;" onclick="document.getElementById('recapOverlay').style.display='none'">CLOSE</button>
+      </div>
+    </div>
+    
+    <div style="display: flex; gap: 20px; flex: 1; min-height: 0; margin-top: 15px;">
+        <div style="flex: 0 0 260px; display:flex; flex-direction:column; align-items:center;">
+            <canvas id="recapShotMap" width="500" height="470" style="background:#16161c; border-radius:8px; border:1px solid var(--border-color); width:100%; height:auto;"></canvas>
+            <div id="recapMapLabel" style="font-size:0.7rem; color:var(--text-muted); margin-top:8px; text-transform:uppercase;">All Shots</div>
+        </div>
+        <div style="flex: 1; display:flex; flex-direction:column; min-height:0;">
+          <div style="flex:1; overflow:auto; border:1px solid var(--border-color); border-radius:8px;">
+            <table class="analytics-table">
+              <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>PLAYER</th>
+                    <th>PTS</th>
+                    <th>FG%</th>
+                    <th>2P</th>
+                    <th>3P</th>
+                    <th>FT</th>
+                    <th>AST</th>
+                    <th>OR</th>
+                    <th>DR</th>
+                    <th>STL</th>
+                    <th>BLK</th>
+                    <th>TO</th>
+                    <th>PF</th>
+                  </tr>
+              </thead>
+              <tbody id="recapBody"></tbody>
+            </table>
+          </div>
+        </div>
+    </div>
+  </div>
+</div>
+
+<div id="rosterOverlay" class="modal-overlay" style="display: none; z-index: 2600;">
+  <div class="roster-card dashboard-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:15px; flex-shrink:0;">
+      <div>
+        <h2 style="color:var(--primary); margin:0; font-size: 1.3rem;">MANAGE ROSTER</h2>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin:4px 0 0 0;">Add or remove players from the active roster.</p>
+      </div>
+      <button class="cta-btn" style="padding:8px 20px; font-size:0.85rem;" onclick="closeAndSaveRoster()">SAVE ROSTER</button>
+    </div>
+    
+    <div class="split-pane">
+      <div class="pane-left">
+        <h3 style="margin:0 0 5px 0; font-size:0.9rem; color:#fff;">Add Player</h3>
+        <div class="form-group">
+          <label>Jersey Number</label>
+          <input type="number" id="newPlayerNum" class="input-field" placeholder="e.g. 23">
+        </div>
+        <div class="form-group">
+          <label>Player Name</label>
+          <input type="text" id="newPlayerName" class="input-field" placeholder="e.g. Jordan">
+        </div>
+        <button class="cta-btn" style="background:var(--secondary); font-size:0.85rem; padding:10px; margin-top:5px;" onclick="addPlayerToTempList()">ADD PLAYER</button>
+      </div>
+      
+      <div class="pane-right">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:8px; flex-shrink:0;">
+          <span style="font-size:0.85rem; font-weight:700;">Current Roster</span>
+          <span id="rosterCountBadge" style="font-size:0.7rem; color:var(--primary); background:#1c1c24; padding:2px 8px; border-radius:10px;">0 Players</span>
+        </div>
+        <div id="tempRosterList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; margin-top:10px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="setupOverlay" class="modal-overlay">
+  <div class="dashboard-card" style="max-width: 500px; max-height:92vh; padding: 20px;">
+    <div style="display:flex; background:var(--bg-main); border: 1px solid var(--border-color); border-radius:8px; margin-bottom: 15px; overflow:hidden; flex-shrink:0;">
+      <div id="start-tab-game" onclick="switchStartupContext('game')" style="flex:1; text-align:center; padding:12px; cursor:pointer; font-size:0.8rem; font-weight:800; color:var(--primary); background:var(--bg-surface); text-transform:uppercase; letter-spacing:0.5px;">New Game</div>
+      <div id="start-tab-analytics" onclick="switchStartupContext('analytics')" style="flex:1; text-align:center; padding:12px; cursor:pointer; font-size:0.8rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; border-left:1px solid var(--border-color);">Analytics Hub</div>
+    </div>
+
+    <div id="start-panel-game" style="display:block;">
+      <h1 style="color:var(--primary); margin:0; font-size: 1.4rem; letter-spacing:-0.5px;">NEW TRACKING SESSION</h1>
+      <p style="color:var(--text-muted); font-size:0.75rem; margin:4px 0 12px 0;">Configure parameters before initiating live track.</p>
+      
+      <div class="form-group">
+        <label>Opponent</label>
+        <input type="text" id="oppName" class="input-field" placeholder="Opponent team name...">
+      </div>
+      
+      <div class="form-group">
+        <label>Game Type</label>
+        <select id="gameType" class="input-field">
+          <option value="Regular Season">Regular Season</option>
+          <option value="Summer League">Summer League</option>
+          <option value="Tournament">Tournament</option>
+          <option value="League">League</option>
+          <option value="Playoff">Playoff</option>
+          <option value="Scrimmage">Scrimmage</option>
+        </select>
+      </div>
+      
+      <button class="cta-btn secondary-btn" style="width:100%; padding:11px; margin-top:5px; font-size:0.85rem;" onclick="openRosterEditor()">MANAGE ROSTER</button>
+      
+      <div style="margin-top:15px; font-size:0.75rem; color:var(--text-muted); text-align:left; font-weight:700; text-transform:uppercase;">Quick Historical Launch</div>
+      <div id="setupHistoryList" style="max-height:130px; overflow-y:auto; margin:6px 0; border:1px solid var(--border-color); border-radius:8px; background:#0c0c0f; padding:6px;"></div>
+      
+      <button class="cta-btn" style="width:100%; margin-top:10px;" onclick="startGame()">START GAME</button>
+      <button id="resumeBtn" class="cta-btn" style="background:var(--warning); display:none; width:100%; margin-top:8px;" onclick="resumeGame()">RESUME IN-PROGRESS GAME</button>
+    </div>
+
+    <div id="start-panel-analytics" style="display:none; text-align:left; flex-direction:column; overflow:hidden;">
+       <h2 style="color:var(--primary); margin:0 0 4px 0; font-size:1.3rem;">SEASON PERFORMANCE CENTRE</h2>
+       <p style="color:var(--text-muted); font-size:0.75rem; margin:0 0 12px 0;">Aggregated tracking data across the entire historical archive timeline.</p>
+       
+       <div style="display:flex; gap:12px; flex:1; min-height:0; overflow:hidden; flex-direction:column;">
+          <div style="display:flex; gap:10px; max-height:190px;">
+             <div style="flex:0 0 160px; background:#16161c; border:1px solid var(--border-color); border-radius:8px; padding:4px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+                <canvas id="startupZoneMap" width="500" height="470" style="width:100%; height:auto; background:#16161c;"></canvas>
+                <span style="font-size:0.55rem; color:var(--text-muted); margin-top:3px; text-transform:uppercase;">Season Spray Profile</span>
+             </div>
+             <div id="startupMetricsBucket" style="flex:1; overflow-y:auto; background:var(--bg-main); border:1px solid var(--border-color); border-radius:8px; padding:8px;"></div>
+          </div>
+
+          <div style="font-size:0.7rem; color:var(--text-muted); font-weight:700; text-transform:uppercase; margin-top:4px;">Review Historical Games</div>
+          <div id="startupPastGamesInspectionList" style="flex:1; overflow-y:auto; border:1px solid var(--border-color); background:#0c0c0f; border-radius:8px; padding:4px; max-height:160px;"></div>
+       </div>
+    </div>
+  </div>
 </div>
 
 <header>
-  <div class="score-board">PTS: <span id="teamScore">0</span></div>
-  <div id="oppDisplay" style="font-size: 0.8rem; color: #888; font-weight: bold;"></div>
+  <div class="score-banner">LIVE • <span id="teamScore">0</span></div>
+  <div id="quarterBar" style="display:flex;"></div>
+  <div id="oppDisplay" style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform:uppercase; letter-spacing:0.5px;"></div>
 </header>
 
-<div class="tabs">
-  <div class="tab active" id="tab-live" onclick="switchTab('live')">Entry</div>
-  <div class="tab" id="tab-box" onclick="switchTab('box')">Live Stats</div>
-  <div class="tab" id="tab-archive" onclick="switchTab('archive')">Full Archive</div>
+<div class="tabs-nav">
+  <div class="tab-item active" id="tab-live" onclick="switchTab('live')">Live Tracker</div>
+  <div class="tab-item" id="tab-box" onclick="switchTab('box')">Box Score</div>
+  <div class="tab-item" id="tab-analytics" onclick="switchTab('analytics')">Analytics</div>
+  <div class="tab-item" id="tab-archive" onclick="switchTab('archive')">Game History</div>
 </div>
 
-<div id="live" class="section active">
-  <div class="main-container">
-    <div class="left-side">
-      <button class="statBtn" style="margin:5px; width:90%;" onclick="toggleSides()">🔄 FLIP COURT</button>
-      <canvas id="entryCourt" width="500" height="470"></canvas>
-      <div id="miniLogList" style="background:#000; flex:1; overflow-y:auto; font-size:0.7rem; border-top:1px solid #444;"></div>
+<div id="live" class="app-container active">
+  <div class="workspace-grid">
+    <div class="court-console">
+      <div style="padding: 6px; display:flex; gap:6px; background:var(--bg-surface-elevated); border-bottom:1px solid var(--border-color);">
+        <button class="action-trigger" style="padding:8px 0;" onclick="toggleSides()">🔄 FLIP COURT</button>
+        <button class="action-trigger" style="padding:8px 0;" onclick="clearInput()">❌ CLEAR</button>
+      </div>
+      <div class="court-wrapper">
+        <canvas id="entryCourt" class="court-canvas" width="500" height="470"></canvas>
+      </div>
+      <div class="live-feed-panel">
+        <div class="feed-header">Play Log</div>
+        <div id="miniLogList"></div>
+      </div>
     </div>
-    <div class="scroll-container" id="entryCards"></div>
+    
+    <div id="entryCards" class="roster-interaction-vault"></div>
   </div>
 </div>
 
-<div id="box" class="section">
-    <div style="text-align:center; padding: 10px; background: #222;">
-        <div id="liveFilterMsg" style="color:#00ffcc; font-size:0.7rem; margin-bottom:5px;">Viewing: TEAM MAP</div>
-        <canvas id="liveShotMap" width="500" height="470" style="max-width: 200px; height: auto; cursor:pointer;" onclick="renderLiveMap(null)"></canvas>
+<div id="box" class="app-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 20px; background:var(--bg-surface); border-bottom:1px solid var(--border-color);">
+        <div id="liveFilterMsg" style="color:var(--primary); font-size:0.75rem; font-weight:700; text-transform:uppercase;">Showing: All Players</div>
+        <div style="display:flex; gap:10px;">
+          <button class="cta-btn" style="background:var(--secondary); font-size:0.75rem; padding:6px 12px;" onclick="exportGameData('csv', false)">EXPORT CSV</button>
+          <button class="cta-btn" style="background:rgba(255,255,255,0.05); color:#fff; font-size:0.75rem; padding:6px 12px; border:1px solid var(--border-color);" onclick="exportGameData('json', false)">EXPORT JSON</button>
+        </div>
     </div>
-    <div class="scroll-container">
-<table id="boxTable">
-    <thead>
-        <tr>
-            <th>#</th>
-            <th>NAME</th>
-            <th>PTS</th>
-            <th>FG%</th>
-            <th>2P</th>
-            <th>3P</th>
-            <th>FT</th>
-            <th>AST</th>
-            <th>OR</th>
-            <th>DR</th>
-            <th>TOT</th>
-            <th>STL</th> <th>TO</th>  <th>PF</th>
-        </tr>
-    </thead>
-    <tbody id="boxBody"></tbody>
-</table>
-
-        <button class="start-btn" style="margin:15px; width:calc(100% - 30px);" onclick="archiveCurrentGame()">🏁 END GAME & SAVE</button>
+    <div style="display:flex; flex:1; overflow:hidden;">
+       <div style="flex: 0 0 220px; background:#0c0c0f; padding:10px; display:flex; flex-direction:column; align-items:center; border-right:1px solid var(--border-color);">
+          <canvas id="liveShotMap" width="500" height="470" style="max-width:100%; height:auto; background:#16161c; border-radius:6px; border:1px solid var(--border-color); cursor:pointer;" onclick="renderLiveMap(null)"></canvas>
+          <span style="font-size:0.6rem; color:var(--text-muted); margin-top:6px; text-align:center;">Click map or player name to filter</span>
+       </div>
+       <div class="table-scroll-shield" style="margin:0;">
+          <table class="analytics-table">
+              <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>PLAYER</th>
+                    <th>
+                      <label class="stat-term">PTS<input type="checkbox" class="stat-term-checkbox"><span class="stat-term-popover"><strong>PTS (Total Points Scored)</strong>Combined score from all successful floor shots and free throws.<code>Formula: (2PM * 2) + (3PM * 3) + FTM</code></span></label>
+                    </th>
+                    <th>
+                      <label class="stat-term">FG%<input type="checkbox" class="stat-term-checkbox"><span class="stat-term-popover"><strong>FG% (Field Goal Percentage)</strong>Traditional shooting accuracy. Measures baseline floor shots made versus total game shots attempted.<code>Formula: Total Makes / Total Attempts</code></span></label>
+                    </th>
+                    <th>2P</th>
+                    <th>3P</th>
+                    <th>FT</th>
+                    <th>AST</th>
+                    <th>OR</th>
+                    <th>DR</th>
+                    <th>TOT</th>
+                    <th>STL</th>
+                    <th>BLK</th>
+                    <th>TO</th>
+                    <th>PF</th>
+                  </tr>
+              </thead>
+              <tbody id="boxBody"></tbody>
+          </table>
+       </div>
+    </div>
+    <div id="boxFooterControls" style="padding:10px; background:var(--bg-surface); border-top:1px solid var(--border-color); text-align:right; display:flex; justify-content:flex-end; gap:10px;">
+      <button class="cta-btn" style="background:var(--success); padding:10px 20px; font-size:0.85rem;" onclick="saveCurrentGame(event)">💾 SAVE GAME</button>
+      <button class="cta-btn" style="background:var(--error); padding:10px 20px; font-size:0.85rem;" onclick="archiveCurrentGame()">🏁 END &amp; ARCHIVE GAME</button>
     </div>
 </div>
 
-<div id="archive" class="section">
-    <div class="scroll-container" id="archiveList"></div>
-    <button class="start-btn" style="background:#b71c1c; color:white; margin:10px;" onclick="clearArchives()">WIPE ALL ARCHIVES</button>
+<div id="analytics" class="app-container">
+  <div style="display:flex; background:var(--bg-surface); border-bottom:1px solid var(--border-color); flex-shrink:0;">
+    <div id="atab-live" class="atab active-atab" onclick="switchAnalyticsTab('live')" style="flex:1; text-align:center; padding:11px 5px; cursor:pointer; font-size:0.75rem; font-weight:700; color:var(--primary); border-bottom:2px solid var(--primary); text-transform:uppercase; letter-spacing:1px;">This Game</div>
+    <div id="atab-history" class="atab" onclick="switchAnalyticsTab('history')" style="flex:1; text-align:center; padding:11px 5px; cursor:pointer; font-size:0.75rem; font-weight:700; color:var(--text-muted); border-bottom:2px solid transparent; text-transform:uppercase; letter-spacing:1px;">All Games</div>
+  </div>
+
+  <div id="apane-live" style="flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px;">
+    <div id="an-kpis" style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px;"></div>
+    <div style="display:flex; gap:14px; flex-wrap:wrap;">
+      <div style="flex:1.6; min-width:260px; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:10px; overflow:hidden;">
+        <div style="padding:10px 14px; font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; border-bottom:1px solid var(--border-color);">Player Efficiency</div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.72rem; text-align:center; min-width:420px;">
+            <thead>
+              <tr style="background:var(--bg-surface-elevated);">
+                <th style="padding:8px 6px 8px 12px; color:var(--primary); font-weight:700; text-align:left;">Player</th>
+                <th>PTS</th>
+                <th style="padding:8px 6px;">
+                  <label class="stat-term">eFG%<input type="checkbox" class="stat-term-checkbox"><span class="stat-term-popover"><strong>eFG% (Effective Field Goal Percentage)</strong>Shooting percentage adjusted to reward 3-pointers. Since a 3-point shot is worth 50% more points than a 2-pointer, this treats every made 3-pointer as 1.5 makes.<code>Formula: (FGM + 0.5 * 3PM) / FGA</code></span></label>
+                </th>
+                <th style="padding:8px 6px;">
+                  <label class="stat-term">TS%<input type="checkbox" class="stat-term-checkbox"><span class="stat-term-popover"><strong>TS% (True Shooting Percentage)</strong>The total measure of scoring efficiency. It tracks how efficiently a player scores points by taking into account field goals, 3-pointers, AND free throws altogether.<code>Formula: Points / (2 * (FGA + 0.44 * FTA))</code></span></label>
+                </th>
+                <th style="padding:8px 6px;">
+                  <label class="stat-term">AST/TO<input type="checkbox" class="stat-term-checkbox"><span class="stat-term-popover"><strong>AST/TO (Assist to Turnover Ratio)</strong>Measures ball security and playmaker safety. A high ratio means a player consistently sets up teammates without throwing passes away.<code>Formula: Total Assists / Total Turnovers</code></span></label>
+                </th>
+                <th style="padding:8px 6px;">
+                  <label class="stat-term">USG%<input type="checkbox" class="stat-term-checkbox"><span class="stat-term-popover"><strong>USG% (Usage Percentage)</strong>The share of team plays a player finishes while on the floor (via shot attempt, free throw, or turnover). Shows who commands team possessions.<code>Formula: % of finished team possessions</code></span></label>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="an-effTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div style="flex:1; min-width:200px; display:flex; flex-direction:column; gap:10px;">
+        <div style="background:var(--bg-surface); border:1px solid var(--border-color); border-radius:10px; padding:12px;">
+          <div style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px;">Shot Profile</div>
+          <canvas id="an-shotProfileCanvas" width="300" height="130" style="width:100%; height:auto;"></canvas>
+          <div id="an-shotProfileLegend" style="margin-top:8px; display:flex; flex-direction:column; gap:4px;"></div>
+        </div>
+      </div>
+    </div>
+    <div style="background:var(--bg-surface); border:1px solid var(--border-color); border-radius:10px; padding:12px;">
+      <div style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px;">Scoring by Quarter</div>
+      <canvas id="an-quarterCanvas" width="600" height="100" style="width:100%; height:auto;"></canvas>
+    </div>
+  </div>
+
+  <div id="apane-history" style="flex:1; display:none; overflow-y:auto;">
+    <div class="analytics-grid-layout">
+      <div class="analytics-panel-card">
+        <h3 style="margin:0 0 15px 0; font-size:0.9rem; color:var(--primary); text-transform:uppercase;">Shot Zone Map</h3>
+        <div style="position:relative; width:100%; max-width:300px;">
+          <canvas id="analyticsZoneMap" width="500" height="470" style="background:#16161c; border-radius:8px; border:1px solid var(--border-color); width:100%; height:auto;"></canvas>
+        </div>
+      </div>
+      <div class="analytics-panel-card" style="flex:1.5; align-items:stretch;">
+        <h3 style="margin:0 0 10px 0; font-size:0.9rem; color:var(--primary); text-transform:uppercase; text-align:left;">Historical Trends</h3>
+        <div style="flex:1; overflow-y:auto; background:var(--bg-main); border:1px solid var(--border-color); border-radius:8px; padding:10px;" id="analyticsMetricsBucket"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="archive" class="app-container">
+    <div class="table-scroll-shield">
+         <div id="archiveList" style="padding:15px; display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+    <div style="padding:15px; background:var(--bg-surface); border-top:1px solid var(--border-color); display:flex; justify-content:space-between;">
+         <button class="cta-btn" style="background:var(--secondary);" onclick="triggerMasterImport()">IMPORT GAMES</button>
+         <button class="cta-btn" style="background:var(--error);" onclick="clearArchives()">DELETE ALL DATA</button>
+    </div>
+    <input type="file" id="importHiddenInput" style="display:none;" onchange="handleMasterImport(event)">
 </div>
 
 <script>
-// --- CONFIGURATION ---
-const playerMeta = [
-    {num:1,name:"Drew Spencer"},
-    {num:2,name:"Cooper Stamps"},
-    {num:13,name:"Tristan Rowe"},
-    {num:20,name:"Maceo Dalafu"},
-    {num:22,name:"Doug Spencer"},
-    {num:23,name:"Luke Uphoff"},
-    {num:25,name:"Trent Metheny"},
-    {num:33,name:"Andrew Metheny"},
-    {num:34,name:"Christian Garcia"},
-    {num:40,name:"Evan Norris"},
-    {num:44,name:"Taylor Hines"}
+// --- CORE ENGINE VARIABLES ---
+let playerMeta = JSON.parse(localStorage.getItem("ball_roster_v2")) || [
+    {num:1, name:"Drew Spencer"},
+    {num:2, name:"Cooper Stamps"},
+    {num:13, name:"Tristan Rowe"},
+    {num:20, name:"Maceo Dalafu"},
+    {num:22, name:"Doug Spencer"},
+    {num:23, name:"Luke Uphoff"},
+    {num:25, name:"Trent Metheny"},
+    {num:33, name:"Andrew Metheny"},
+    {num:34, name:"Christian Garcia"},
+    {num:40, name:"Evan Norris"},
+    {num:44, name:"Taylor Hines"}
 ];
 
-// --- STATE ---
-let gameState = { opp: "", score: 0, players: {}, playHistory: [], isFlipped: false, shots: [] };
-let activeLoc = null, activeStatType = null;
-let currentRecapGame = null;
+let workingRoster = [];
+let gameState = { opp: "", gameType: "Regular Season", score: 0, quarter: 1, players: {}, playHistory: [], isFlipped: false, shots: [] };
+let activeLoc = null, activeStatType = null, currentRecapGame = null, isReadOnly = false;
 
-// --- INITIALIZATION ---
-window.onload = () => { 
-    if(localStorage.getItem('ball_current')) document.getElementById('resumeBtn').style.display='block';
-    renderSetupHistory();
+const SUB_METRICS = {
+    "TO": ["Bad Pass", "Ball Handling", "Offensive Foul", "Travel", "3-Second Violation", "Other"],
+    "PF": ["Shooting", "Holding", "Pushing", "Blocking", "Reach-In", "Technical"],
+    "STL": ["On-Ball Strip", "Interception", "Loose Ball Recovery"],
+    "BLK": ["Interior Block", "Perimeter Contest"]
 };
 
-function startGame() {
-    gameState = { opp: document.getElementById('oppName').value || "Opponent", score: 0, players: {}, playHistory: [], isFlipped: false, shots: [] };
-    playerMeta.forEach(p => { 
-        gameState.players[p.num] = { num:p.num, name:p.name, stats:{"2PM":0,"2PA":0,"3PM":0,"3PA":0,"FTM":0,"FTA":0,"AST":0,"OREB":0,"DREB":0,"STL":0,"TO":0,"PF":0} }; 
+const SHOT_ZONES = {
+    PAINT: "Paint / Restricted", MID_LEFT: "Mid-Range Left", MID_CENTER: "Mid-Range Center", MID_RIGHT: "Mid-Range Right",
+    THREE_LEFT: "3PT Corner Left", THREE_CENTER: "3PT Above Arc", THREE_RIGHT: "3PT Corner Right"
+};
+
+window.onload = () => { 
+    if(localStorage.getItem('ball_current_v2')) document.getElementById('resumeBtn').style.display = 'block';
+    renderSetupHistory();
+    buildAnalyticsDashboard();
+    buildStartupHubAnalytics();
+};
+
+function handleGlobalPopoverDismissal(e) {
+    if (!e.target.closest('.stat-term')) {
+        document.querySelectorAll('.stat-term-checkbox').forEach(cb => cb.checked = false);
+    } else {
+        const activeCheck = e.target.closest('.stat-term').querySelector('.stat-term-checkbox');
+        if (activeCheck && activeCheck.checked) {
+            document.querySelectorAll('.stat-term-checkbox').forEach(cb => {
+                if (cb !== activeCheck) cb.checked = false;
+            });
+        }
+    }
+}
+
+function switchStartupContext(ctxType) {
+    const tabGame = document.getElementById('start-tab-game'), tabAn = document.getElementById('start-tab-analytics');
+    const panelGame = document.getElementById('start-panel-game'), panelAn = document.getElementById('start-panel-analytics');
+    if(ctxType === 'game') {
+        tabGame.style.color = 'var(--primary)'; tabGame.style.background = 'var(--bg-surface)';
+        tabAn.style.color = 'var(--text-muted)'; tabAn.style.background = 'transparent';
+        panelGame.style.display = 'block'; panelAn.style.display = 'none';
+    } else {
+        tabAn.style.color = 'var(--primary)'; tabAn.style.background = 'var(--bg-surface)';
+        tabGame.style.color = 'var(--text-muted)'; tabGame.style.background = 'transparent';
+        panelGame.style.display = 'none'; panelAn.style.display = 'flex';
+        buildStartupHubAnalytics();
+    }
+}
+
+// --- BASKETBALL COURT RENDERING ENGINE (WITH EXACT 3PT LINE ARC) ---
+// --- BASKETBALL COURT RENDERING ENGINE (WITH REVENUE BLOCK MARKS & SEMICIRCLES) ---
+function drawCourt(id, flipped) {
+    const c = document.getElementById(id);
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 500, 470);
+    ctx.fillStyle = "#16161c";
+    ctx.fillRect(0, 0, 500, 470);
+    ctx.strokeStyle = "#2a2a35";
+    ctx.lineWidth = 3;
+    
+    const alpha = Math.asin(195 / 230); // 3PT line straightaway angle
+
+    if (!flipped) {
+        // --- STANDARD VIEW (Left Wall Rim) ---
+        // Main Paint/Key Box
+        ctx.strokeRect(0, 160, 160, 150);
+        
+        // 3-Point Line Arc + Straight Baseline Extensions
+        ctx.beginPath();
+        ctx.moveTo(0, 40);
+        ctx.lineTo(122, 40);
+        ctx.arc(0, 235, 230, -alpha, alpha, false);
+        ctx.lineTo(0, 430);
+        ctx.stroke();
+        
+        // Restrictive Semicircle Arc (Around the Rim)
+        ctx.beginPath();
+        ctx.arc(38, 235, 40, -Math.PI/2, Math.PI/2, false); 
+        ctx.stroke();
+        
+        // Key Blocks / Hash Marks (Lines along key edge)
+        const hashes = [190, 220, 250, 280];
+        hashes.forEach(y => {
+            ctx.beginPath(); ctx.moveTo(160, y); ctx.lineTo(168, y); ctx.stroke();
+        });
+
+        // Hoop & Backboard Configuration
+        ctx.beginPath(); ctx.moveTo(28, 205); ctx.lineTo(28, 265); ctx.stroke(); // Backboard
+        ctx.beginPath(); ctx.arc(38, 235, 10, 0, 2 * Math.PI); ctx.stroke();    // Rim
+    } else {
+        // --- FLIPPED VIEW (Right Wall Rim) ---
+        // Main Paint/Key Box
+        ctx.strokeRect(340, 160, 160, 150);
+        
+        // 3-Point Line Arc + Straight Baseline Extensions
+        ctx.beginPath();
+        ctx.moveTo(500, 430);
+        ctx.lineTo(378, 430);
+        ctx.arc(500, 235, 230, Math.PI - alpha, Math.PI + alpha, false);
+        ctx.lineTo(500, 40);
+        ctx.stroke();
+        
+        // Restrictive Semicircle Arc (Around the Rim)
+        ctx.beginPath();
+        ctx.arc(462, 235, 40, Math.PI/2, -Math.PI/2, false);
+        ctx.stroke();
+        
+        // Key Blocks / Hash Marks
+        const hashes = [190, 220, 250, 280];
+        hashes.forEach(y => {
+            ctx.beginPath(); ctx.moveTo(340, y); ctx.lineTo(332, y); ctx.stroke();
+        });
+
+        // Hoop & Backboard Configuration
+        ctx.beginPath(); ctx.moveTo(472, 205); ctx.lineTo(472, 265); ctx.stroke(); // Backboard
+        ctx.beginPath(); ctx.arc(462, 235, 10, 0, 2 * Math.PI); ctx.stroke();    // Rim
+    }
+}
+
+
+
+function buildStartupHubAnalytics() {
+    const bucket = document.getElementById('startupMetricsBucket'), inspectionList = document.getElementById('startupPastGamesInspectionList');
+    bucket.innerHTML = ""; inspectionList.innerHTML = "";
+    let archives = JSON.parse(localStorage.getItem('ball_archives_v2') || "[]");
+    
+    // Setup background canvas element on initial hub menu
+    drawCourt('startupZoneMap', false);
+    const ctx = document.getElementById('startupZoneMap').getContext('2d');
+
+    if(!archives.length) {
+        bucket.innerHTML = `<div style="color:var(--text-muted); font-size:0.7rem; text-align:center; padding-top:20px;">No records compiled yet.</div>`;
+        inspectionList.innerHTML = `<div style="color:var(--text-muted); font-size:0.7rem; text-align:center; padding:10px;">No records found.</div>`;
+        return;
+    }
+
+    let aggregatedPoints = 0;
+    archives.forEach(g => {
+        aggregatedPoints += g.score;
+        if(g.shots) {
+            g.shots.forEach(s => {
+                ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, 2*Math.PI);
+                ctx.fillStyle = s.make ? "rgba(46, 204, 113, 0.4)" : "rgba(231, 76, 60, 0.3)"; ctx.fill();
+            });
+        }
+        const item = document.createElement('div');
+        item.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px solid #1c1c24; font-size:0.7rem; background:var(--bg-surface); margin-bottom:3px; border-radius:4px;";
+        item.innerHTML = `<span><b>vs ${g.opp}</b> (${g.score} Pts)</span><button class="cta-btn" style="padding:3px 8px; font-size:0.6rem; margin:0; background:var(--secondary);" onclick="loadGameIntoLiveModules(${g.id})">VIEW</button>`;
+        inspectionList.appendChild(item);
     });
-    document.getElementById('setupOverlay').style.display='none';
-    document.getElementById('oppDisplay').innerText = `VS: ${gameState.opp.toUpperCase()}`;
-    renderEntryList(); updateMiniLog(); drawCourt('entryCourt', false); localStorage.setItem('ball_current', JSON.stringify(gameState));
+    bucket.innerHTML = `
+       <div style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Games</div>
+       <div style="font-size:1.1rem; font-weight:800; color:var(--primary); margin-bottom:6px;">${archives.length}</div>
+       <div style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">PPG Average</div>
+       <div style="font-size:1.1rem; font-weight:800; color:var(--secondary);">${Math.round(aggregatedPoints / archives.length)}</div>
+    `;
+}
+
+function loadGameIntoLiveModules(id) {
+    let archives = JSON.parse(localStorage.getItem('ball_archives_v2') || "[]");
+    let targetGame = archives.find(g => String(g.id) === String(id));
+    if(!targetGame) return;
+    isReadOnly = true; gameState = JSON.parse(JSON.stringify(targetGame));
+    document.getElementById('setupOverlay').style.display = 'none';
+    document.getElementById('readOnlyBanner').style.display = 'block';
+    document.getElementById('teamScore').innerText = gameState.score;
+    document.getElementById('oppDisplay').innerText = `${gameState.gameType} • vs ${gameState.opp}`;
+    document.getElementById('boxFooterControls').style.display = 'none';
+    commitSync(); switchTab('box');
+}
+
+function exitReadOnlyMode() { isReadOnly = false; location.reload(); }
+
+function startGame() {
+    isReadOnly = false; renderQuarterBar();
+    gameState = { opp: document.getElementById('oppName').value || "Opponent", gameType: document.getElementById('gameType').value, score: 0, quarter: 1, players: {}, playHistory: [], isFlipped: false, shots: [] };
+    playerMeta.forEach(p => { 
+        gameState.players[p.num] = { num: p.num, name: p.name, stats: { "2PM":0,"2PA":0, "3PM":0,"3PA":0, "FTM":0,"FTA":0, "AST":0, "OREB":0, "DREB":0, "STL":0, "BLK":0, "TO":0, "PF":0 } };
+    });
+    document.getElementById('setupOverlay').style.display = 'none';
+    document.getElementById('oppDisplay').innerText = `${gameState.gameType} • vs ${gameState.opp}`;
+    commitSync();
 }
 
 function resumeGame() { 
-    gameState = JSON.parse(localStorage.getItem('ball_current')); 
-    document.getElementById('setupOverlay').style.display='none'; 
+    isReadOnly = false; gameState = JSON.parse(localStorage.getItem('ball_current_v2')); 
+    document.getElementById('setupOverlay').style.display = 'none'; 
     document.getElementById('teamScore').innerText = gameState.score;
-    document.getElementById('oppDisplay').innerText = `VS: ${gameState.opp.toUpperCase()}`;
-    renderEntryList(); updateMiniLog(); drawCourt('entryCourt', gameState.isFlipped); 
+    document.getElementById('oppDisplay').innerText = `${gameState.gameType} • vs ${gameState.opp}`;
+    commitSync();
 }
 
-// --- SETUP & HISTORY ---
-function renderSetupHistory() {
-    const list = document.getElementById('setupHistoryList');
-    let arc = JSON.parse(localStorage.getItem('ball_archives') || "[]");
-    list.innerHTML = arc.length ? "" : "No history.";
-    arc.forEach(g => { list.innerHTML += `<div class="mini-archive-item"><span>${g.date} vs ${g.opp}</span><button class="view-btn" onclick="viewRecap(${g.id})">VIEW</button></div>`; });
+function commitSync() {
+    renderQuarterBar(); renderEntryList(); updateLiveFeedLog(); drawCourt('entryCourt', gameState.isFlipped);
+    if (!isReadOnly) localStorage.setItem('ball_current_v2', JSON.stringify(gameState));
+    if (document.getElementById('analytics').classList.contains('active')) buildLiveAnalytics();
 }
 
-function viewRecap(id) {
-    const arc = JSON.parse(localStorage.getItem('ball_archives') || "[]");
-    currentRecapGame = arc.find(game => game.id === id);
-    if(!currentRecapGame) return;
-    
-    document.getElementById('recapTitle').innerText = `${currentRecapGame.date} vs ${currentRecapGame.opp}`;
-    document.getElementById('recapOverlay').style.display = 'flex';
-    renderRecapMap(null);
+function renderQuarterBar() {
+  let html = '';
+  [1, 2, 3, 4, 5].forEach(q => {
+      html += `<button class="q-pill ${gameState.quarter === q ? 'active' : ''}" ${isReadOnly ? 'disabled' : ''} onclick="setQuarter(${q})">${q === 5 ? 'OT' : 'Q'+q}</button>`;
+  });
+  document.getElementById("quarterBar").innerHTML = html;
+}
 
-    const body = document.getElementById('recapBody'); 
-    body.innerHTML = "";
-    
-    Object.values(currentRecapGame.players).forEach(p => {
-        const s = p.stats; 
-        const fga = (s["2PA"] + s["3PA"]);
-        const fgPct = fga ? Math.round(((s["2PM"] + s["3PM"]) / fga) * 100) + '%' : '-';
-        
-        // This row now creates 14 <td> cells to match your 14 <th> headers
-        body.innerHTML += `
-        <tr>
-            <td>${p.num}</td>
-            <td class="player-link" onclick="renderRecapMap(${p.num})">${p.name.split(' ')[0]}</td>
-            <td>${(s["2PM"] * 2) + (s["3PM"] * 3) + s.FTM}</td>
-            <td>${fgPct}</td>
-            <td>${s["2PM"]}/${s["2PA"]}</td>
-            <td>${s["3PM"]}/${s["3PA"]}</td>
-            <td>${s.FTM}/${s.FTA}</td>
-            <td>${s.AST}</td>
-            <td>${s.OREB}</td>
-            <td>${s.DREB}</td>
-            <td>${s.OREB + s.DREB}</td>
-            <td>${s.STL || 0}</td>
-            <td>${s.TO || 0}</td>
-            <td>${s.PF || 0}</td>
-        </tr>`;
+function setQuarter(q) { if(!isReadOnly) { gameState.quarter = q; commitSync(); } }
+
+function renderEntryList() {
+    const container = document.getElementById('entryCards'); container.innerHTML = "";
+    Object.values(gameState.players).forEach(p => {
+        const isFouledOut = p.stats.PF >= 5, isPending = activeStatType && activeStatType.pNum === p.num;
+        const disabledAttr = isReadOnly ? 'disabled' : '';
+        container.innerHTML += `
+          <div class="player-control-row ${isFouledOut ? 'fouled-out-lock' : ''}">
+            <div class="player-identity-card"><span class="num">#${p.num}</span><span class="name">${p.name}</span></div>
+            <div class="matrix-action-grid">
+              <div class="sub-group-container">
+                <button ${disabledAttr} class="action-trigger make-btn ${isPending && activeStatType.isMake ? 'pending-shot' : ''}" onclick="handleShotTrigger(${p.num}, true, event)">MAKE</button>
+                <button ${disabledAttr} class="action-trigger miss-btn ${isPending && !activeStatType.isMake ? 'pending-shot' : ''}" onclick="handleShotTrigger(${p.num}, false, event)">MISS</button>
+              </div>
+              <div class="sub-group-container">
+                <button ${disabledAttr} class="action-trigger ft-btn" onclick="executeFreeThrow(${p.num}, true)">FT +</button>
+                <button ${disabledAttr} class="action-trigger ft-btn" onclick="executeFreeThrow(${p.num}, false)">FT -</button>
+              </div>
+              <div class="sub-group-container">
+                <button ${disabledAttr} class="action-trigger" onclick="executeMetricDirect(${p.num}, 'OREB', 'Offensive Rebound')">ORB</button>
+                <button ${disabledAttr} class="action-trigger" onclick="executeMetricDirect(${p.num}, 'DREB', 'Defensive Rebound')">DRB</button>
+              </div>
+              <div class="sub-group-container">
+                <button ${disabledAttr} class="action-trigger" onclick="openSubMetricModal(${p.num}, 'STL')">STL</button>
+                <button ${disabledAttr} class="action-trigger" onclick="openSubMetricModal(${p.num}, 'BLK')">BLK</button>
+                <button ${disabledAttr} class="action-trigger" onclick="openSubMetricModal(${p.num}, 'TO')">TO</button>
+                <button ${disabledAttr} class="action-trigger" onclick="openSubMetricModal(${p.num}, 'PF')" style="${p.stats.PF >= 4 ? 'background:#7b541c; color:#ffaa00;' : ''}">PF (${p.stats.PF})</button>
+              </div>
+            </div>
+            ${isFouledOut ? '<div class="foul-alert-banner">FOULED OUT</div>' : ''}
+          </div>`;
     });
 }
 
-// --- CANVAS & MAPPING ---
-function drawCourt(id, isFlipped) {
-    const c = document.getElementById(id); const ctx = c.getContext('2d');
-    ctx.clearRect(0,0,500,470); ctx.fillStyle="#d2691e"; ctx.fillRect(0,0,500,470); ctx.strokeStyle="#fff"; ctx.lineWidth=3;
-    if(!isFlipped) { ctx.strokeRect(0, 160, 160, 150); ctx.beginPath(); ctx.moveTo(0, 430); ctx.lineTo(80, 430); ctx.arc(0, 235, 230, 1, -1, true); ctx.lineTo(0, 40); ctx.stroke(); }
-    else { ctx.strokeRect(340, 160, 160, 150); ctx.beginPath(); ctx.moveTo(500, 430); ctx.lineTo(420, 430); ctx.arc(500, 235, 230, 2.15, 4.15, false); ctx.lineTo(500, 40); ctx.stroke(); }
-}
-
-function renderRecapMap(pNum) {
-    const ctx = document.getElementById('recapShotMap').getContext('2d');
-    drawCourt('recapShotMap', false);
-    const filterMsg = document.getElementById('recapFilterMsg');
-    filterMsg.innerText = pNum ? `Viewing: #${pNum} Map (Tap map to reset)` : "Viewing: TEAM MAP";
-    document.getElementById('recapShotMap').onclick = () => renderRecapMap(null);
-    
-    currentRecapGame.shots.forEach(s => {
-        if(pNum === null || s.pNum == pNum) {
-            ctx.beginPath(); ctx.arc(s.x, s.y, 8, 0, 2*Math.PI);
-            ctx.fillStyle = s.make ? "#00ffcc" : "#ff4444"; ctx.fill();
-        }
+function updateLiveFeedLog() {
+    const list = document.getElementById('miniLogList'); list.innerHTML = "";
+    if (!gameState.playHistory.length) { list.innerHTML = `<div style="padding:20px;text-align:center;">No plays logged.</div>`; return; }
+    gameState.playHistory.forEach(p => {
+        list.innerHTML += `<div class="feed-item">
+            <div><span style="color:var(--primary); font-weight:700;">Q${p.quarter}</span> #${p.pNum} — ${p.desc}</div>
+            ${isReadOnly ? '' : `<button class="del-btn-small" style="background:#331414; color:#ff8888; border:1px solid #552222; padding:3px 8px; border-radius:4px; font-size:0.65rem;" onclick="executeUndoEngine(${p.id})">UNDO</button>`}
+        </div>`;
     });
 }
 
-function renderLiveMap(pNum) {
-    const ctx = document.getElementById('liveShotMap').getContext('2d');
-    drawCourt('liveShotMap', false);
-    document.getElementById('liveFilterMsg').innerText = pNum ? `Viewing: #${pNum} Map (Tap map to reset)` : "Viewing: TEAM MAP";
-    
-    gameState.shots.forEach(s => {
-        if(pNum === null || s.pNum == pNum) {
-            ctx.beginPath(); ctx.arc(s.x, s.y, 8, 0, 2*Math.PI);
-            ctx.fillStyle = s.make ? "#00ffcc" : "#ff4444"; ctx.fill();
-        }
-    });
-}
-
-// --- INTERACTION ---
-// Using pointerdown for both touch and mouse
+// Update your canvas touch listener to immediately draw the placement point
+// --- WORKSPACE RENDERING AND TELEMETRY FIX ---
 document.getElementById('entryCourt').addEventListener('pointerdown', (e) => {
+    if(isReadOnly) return; 
     e.preventDefault(); 
+    
     const rect = e.target.getBoundingClientRect();
-    activeLoc = { x: (e.clientX - rect.left) * (500 / rect.width), y: (e.clientY - rect.top) * (470 / rect.height) };
-    if(activeStatType) processShot(); else drawCourt('entryCourt', gameState.isFlipped);
-    if(activeLoc) { const ctx = document.getElementById('entryCourt').getContext('2d'); ctx.beginPath(); ctx.arc(activeLoc.x, activeLoc.y, 10, 0, 7); ctx.fillStyle="#007bff"; ctx.fill(); }
+    activeLoc = { 
+        x: (e.clientX - rect.left) * (500 / rect.width), 
+        y: (e.clientY - rect.top) * (470 / rect.height) 
+    };
+    
+    // Force immediate sync redraw to render the tracking circle layer instantly
+    commitSync(); 
+    
+    if(activeStatType) processTelemetryShot();
 });
 
-function handleShot(pNum, isMake, e) {
-    if(gameState.players[pNum].stats.PF >= 5) return;
-    activeStatType = { pNum, isMake };
-    document.querySelectorAll('.statBtn').forEach(b => b.classList.remove('pending'));
-    e.target.classList.add('pending');
-    if(activeLoc) processShot();
-}
-function processShot() {
-    const { pNum, isMake } = activeStatType;
-    const hoopX = gameState.isFlipped ? 500 : 0;
-    const dist = Math.sqrt(Math.pow(activeLoc.x - hoopX, 2) + Math.pow(activeLoc.y - 235, 2));
-    const type = dist > 230 ? '3P' : '2P';
-    const shotId = Date.now();
+function commitSync() {
+    renderQuarterBar(); 
+    renderEntryList(); 
+    updateLiveFeedLog(); 
     
-    // Save normalized coordinates
-    // If flipped, we mirror BOTH X and Y (180 degree rotation)
-    let saveX = activeLoc.x;
-    let saveY = activeLoc.y;
+    // Step 1: Structural layout layer drawing
+    drawCourt('entryCourt', gameState.isFlipped);
     
-    if (gameState.isFlipped) {
-        saveX = 500 - activeLoc.x;
-        saveY = 470 - activeLoc.y; // This fix handles the vertical flip
+    // Step 2: Overlay active telemetry marker instantly above structural layout line arrays
+    if (activeLoc) {
+        const ctx = document.getElementById('entryCourt').getContext('2d');
+        ctx.beginPath();
+        ctx.arc(activeLoc.x, activeLoc.y, 8, 0, 2 * Math.PI);
+        ctx.fillStyle = "rgba(0, 255, 204, 1)"; // High visibility solid cyan target color
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#ffffff";
+        ctx.fill();
+        ctx.stroke();
     }
+    
+    if (!isReadOnly) localStorage.setItem('ball_current_v2', JSON.stringify(gameState));
+    if (document.getElementById('analytics').classList.contains('active')) buildLiveAnalytics();
+}
 
-    gameState.players[pNum].stats[type+"A"]++; 
-    gameState.shots.push({ 
-        id: shotId, 
-        x: saveX, 
-        y: saveY, 
-        make: isMake, 
-        pNum: pNum 
-    });
 
-    if(isMake) { 
-        gameState.players[pNum].stats[type+"M"]++; 
-        gameState.score += (type==='3P'?3:2);
+
+function handleShotTrigger(pNum, isMake, e) {
+    if(isReadOnly || gameState.players[pNum].stats.PF >= 5) return;
+    activeStatType = { pNum, isMake };
+    document.querySelectorAll('.action-trigger').forEach(b => b.classList.remove('pending-shot'));
+    e.target.classList.add('pending-shot');
+    if(activeLoc) processTelemetryShot();
+}
+
+function calculateZoneAndDistance(x, y) {
+    const dist = Math.round(Math.sqrt(Math.pow(x, 2) + Math.pow(y - 235, 2)) / 10);
+    let zone = SHOT_ZONES.PAINT;
+    if(dist > 23) zone = y < 235 ? SHOT_ZONES.THREE_LEFT : SHOT_ZONES.THREE_RIGHT;
+    else if(dist > 8) zone = SHOT_ZONES.MID_CENTER;
+    return { distance: dist, zone };
+}
+
+function processTelemetryShot() {
+    const { pNum, isMake } = activeStatType;
+    let cx = gameState.isFlipped ? 500 - activeLoc.x : activeLoc.x;
+    let cy = gameState.isFlipped ? 470 - activeLoc.y : activeLoc.y;
+    const { distance, zone } = calculateZoneAndDistance(cx, cy);
+    const type = zone.startsWith("3PT") ? "3P" : "2P";
+    const playId = Date.now();
+    
+    gameState.players[pNum].stats[type + "A"]++;
+    gameState.shots.push({ id: playId, x: cx, y: cy, make: isMake, pNum, distance, zone });
+    
+    if(isMake) {
+        gameState.players[pNum].stats[type + "M"]++; gameState.score += (type === '3P' ? 3 : 2);
         document.getElementById('teamScore').innerText = gameState.score;
-        openAssistOverlay(pNum, type, shotId);
+        openAssistOverlay(pNum, type, distance, zone, playId);
     } else {
-        gameState.playHistory.unshift({ id: shotId, pNum, type, isMake: false, desc: `${type} Miss` });
+        gameState.playHistory.unshift({ id: playId, quarter: gameState.quarter, pNum, type: type+"A", desc: `${type} Miss (${distance}ft)` });
         clearInput();
     }
 }
 
-
-function openAssistOverlay(pNum, type, shotId) {
+function openAssistOverlay(scorerNum, type, dist, zone, shotId) {
     const grid = document.getElementById('assistGrid'); grid.innerHTML = "";
-    Object.values(gameState.players).forEach(p => { if(p.num != pNum) { const btn = document.createElement('button'); btn.className = "start-btn"; btn.innerText = p.name.split(' ')[0]; btn.onclick = () => closeAssist(p.num, pNum, type, shotId); grid.appendChild(btn); } });
+    Object.values(gameState.players).forEach(p => {
+        if(p.num !== scorerNum && p.stats.PF < 5) {
+            const btn = document.createElement('button');
+            btn.className = "cta-btn secondary-btn";
+            btn.innerText = `#${p.num} ${p.name}`;
+            btn.onclick = () => closeAssistOverlay(p.num, scorerNum, type, dist, zone, shotId);
+            grid.appendChild(btn);
+        }
+    });
+    document.getElementById('noAssistBtn').onclick = () => closeAssistOverlay(null, scorerNum, type, dist, zone, shotId);
     document.getElementById('assistOverlay').style.display = 'flex';
 }
 
-function closeAssist(passerNum, scorerNum, shotType, shotId) {
+function closeAssistOverlay(passerNum, scorerNum, type, dist, zone, shotId) {
     if(passerNum) gameState.players[passerNum].stats.AST++;
-    gameState.playHistory.unshift({ id: shotId, pNum: scorerNum, passerNum, type: shotType, isMake: true, desc: `${shotType} Make` });
+    gameState.playHistory.unshift({ id: shotId, quarter: gameState.quarter, pNum: scorerNum, type: type+"M", passerNum, desc: `${type} Made (${dist}ft) ${passerNum ? `[Assist #${passerNum}]` : ''}` });
     document.getElementById('assistOverlay').style.display = 'none';
     clearInput();
 }
 
-function ftAction(pNum, isMake) {
-    if(gameState.players[pNum].stats.PF >= 5) return;
-    const playId = Date.now();
+function openSubMetricModal(pNum, type) {
+    const categories = SUB_METRICS[type], grid = document.getElementById('subMetricGrid');
+    document.getElementById('subMetricTitle').innerText = `${type} TYPE`; grid.innerHTML = "";
+    categories.forEach(cat => {
+        const btn = document.createElement('button'); btn.className = "cta-btn secondary-btn"; btn.innerText = cat;
+        btn.onclick = () => { executeMetricDirect(pNum, type, cat); closeSubMetricModal(); };
+        grid.appendChild(btn);
+    });
+    document.getElementById('subMetricOverlay').style.display = 'flex';
+}
+function closeSubMetricModal() { document.getElementById('subMetricOverlay').style.display = 'none'; }
+
+function executeFreeThrow(pNum, isMake) {
     gameState.players[pNum].stats.FTA++;
-    if(isMake) {
-        gameState.players[pNum].stats.FTM++;
-        gameState.score++;
-        gameState.playHistory.unshift({ id: playId, pNum, type: 'FT', isMake: true, desc: "FT Make" });
-    } else {
-        gameState.playHistory.unshift({ id: playId, pNum, type: 'FT', isMake: false, desc: "FT Miss" });
-    }
-    document.getElementById('teamScore').innerText = gameState.score;
-    clearInput();
+    if(isMake) { gameState.players[pNum].stats.FTM++; gameState.score++; gameState.playHistory.unshift({ id: Date.now(), quarter: gameState.quarter, pNum, type: "FTM", desc: 'Free Throw Made' }); }
+    else { gameState.playHistory.unshift({ id: Date.now(), quarter: gameState.quarter, pNum, type: "FTA", desc: 'Free Throw Miss' }); }
+    document.getElementById('teamScore').innerText = gameState.score; commitSync();
 }
 
-function simpleStat(pNum, type, desc) {
-    if(gameState.players[pNum].stats.PF >= 5) return;
+function executeMetricDirect(pNum, type, label) {
     gameState.players[pNum].stats[type]++;
-    gameState.playHistory.unshift({ id: Date.now(), pNum, type, desc });
-    document.getElementById('teamScore').innerText = gameState.score;
+    gameState.playHistory.unshift({ id: Date.now(), quarter: gameState.quarter, pNum, type, desc: label });
     clearInput();
 }
 
-// --- LOGS & UNDO ---
-function updateMiniLog() {
-    const list = document.getElementById('miniLogList'); list.innerHTML = "";
-    gameState.playHistory.slice(0, 4).forEach(p => { list.innerHTML += `<div style="padding:8px; border-bottom:1px solid #222; display:flex; justify-content:space-between;"><span>#${p.pNum} ${p.desc}</span><button class="del-btn-small" onclick="deletePlay(${p.id})">UNDO</button></div>`; });
+function executeUndoEngine(id) {
+    const idx = gameState.playHistory.findIndex(p => p.id === id); if(idx === -1) return;
+    const play = gameState.playHistory[idx], p = gameState.players[play.pNum];
+    if(play.type==='2PM'||play.type==='3PM') { p.stats[play.type.substring(0,2)+"M"]--; p.stats[play.type.substring(0,2)+"A"]--; gameState.score-=(play.type==='3PM'?3:2); if(play.passerNum) gameState.players[play.passerNum].stats.AST--; }
+    else if(play.type==='2PA'||play.type==='3PA') { p.stats[play.type.substring(0,2)+"A"]--; }
+    else if(play.type==='FTM') { p.stats.FTM--; p.stats.FTA--; gameState.score--; }
+    else if(play.type==='FTA') { p.stats.FTA--; }
+    else { p.stats[play.type]--; }
+    gameState.playHistory.splice(idx, 1); document.getElementById('teamScore').innerText = gameState.score; clearInput();
 }
 
-function deletePlay(id) {
-    const idx = gameState.playHistory.findIndex(p => p.id === id);
-    if(idx === -1) return;
-    const play = gameState.playHistory[idx];
-    const p = gameState.players[play.pNum];
-    if(play.type === 'FT') { p.stats.FTA--; if(play.isMake) { p.stats.FTM--; gameState.score--; } } 
-    else if(play.type === '2P' || play.type === '3P') {
-        p.stats[play.type+"A"]--;
-        if(play.isMake) { p.stats[play.type+"M"]--; gameState.score -= (play.type==='3P'?3:2); if(play.passerNum) gameState.players[play.passerNum].stats.AST--; }
-        gameState.shots = gameState.shots.filter(s => s.id !== id);
-    } else { p.stats[play.type]--; }
-    gameState.playHistory.splice(idx, 1);
-    document.getElementById('teamScore').innerText = gameState.score;
-    clearInput();
+function clearInput() { activeLoc = null; activeStatType = null; document.querySelectorAll('.action-trigger').forEach(b=>b.classList.remove('pending-shot')); commitSync(); }
+
+function switchTab(id) {
+    document.querySelectorAll('.tab-item, .app-container').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active'); document.getElementById(id).classList.add('active');
+    if(id === 'box') renderLiveBoxScore();
+    if(id === 'analytics') buildLiveAnalytics();
+    if(id === 'archive') renderCoreArchives();
 }
 
-function clearInput() { activeLoc = null; activeStatType = null; document.querySelectorAll('.statBtn').forEach(b => b.classList.remove('pending')); drawCourt('entryCourt', gameState.isFlipped); updateMiniLog(); renderEntryList(); localStorage.setItem('ball_current', JSON.stringify(gameState)); }
+function switchAnalyticsTab(w) {
+    document.querySelectorAll('.atab').forEach(t=>{ t.style.color='var(--text-muted)'; t.style.borderBottom='2px solid transparent'; });
+    document.getElementById('atab-'+w).style.color='var(--primary)'; document.getElementById('atab-'+w).style.borderBottom='2px solid var(--primary)';
+    document.getElementById('apane-live').style.display = w==='live'?'flex':'none'; document.getElementById('apane-history').style.display = w==='history'?'flex':'none';
+    if(w==='live') buildLiveAnalytics(); else buildAnalyticsDashboard();
+}
 
-// --- RENDERING LISTS ---
-function renderEntryList() {
-    const container = document.getElementById('entryCards'); container.innerHTML = "";
+function renderLiveBoxScore() {
+    renderLiveMap(null); const body = document.getElementById('boxBody'); body.innerHTML = "";
     Object.values(gameState.players).forEach(p => {
-        container.innerHTML += `<div class="player-row ${p.stats.PF>=5?'fouled-out':''}"><div class="player-info">#${p.num}<br>${p.name.split(' ')[0]}</div><div class="btn-grid">
-            <button class="statBtn make" onclick="handleShot(${p.num},true,event)">MAKE</button><button class="statBtn miss" onclick="handleShot(${p.num},false,event)">MISS</button>
-            <button class="statBtn ft-make" onclick="ftAction(${p.num},true)">FT+</button><button class="statBtn ft-miss" onclick="ftAction(${p.num},false)">FT-</button>
-            <button class="statBtn" onclick="simpleStat(${p.num},'OREB','ORB')">ORB</button><button class="statBtn" onclick="simpleStat(${p.num},'DREB','DRB')">DRB</button>
-            <button class="statBtn" onclick="simpleStat(${p.num},'STL','STL')">STL</button><button class="statBtn" onclick="simpleStat(${p.num},'TO','TO')">TO</button>
-            <button class="statBtn" onclick="simpleStat(${p.num},'PF','PF')">PF (${p.stats.PF})</button></div></div>`;
+        const s = p.stats, fga = s["2PA"]+s["3PA"], fgPct = fga ? Math.round(((s["2PM"]+s["3PM"])/fga)*100)+'%' : '-';
+        body.innerHTML += `<tr>
+            <td>${p.num}</td><td style="color:var(--primary);font-weight:700;cursor:pointer;" onclick="renderLiveMap(${p.num})">${p.name}</td>
+            <td><strong>${(s["2PM"]*2)+(s["3PM"]*3)+s.FTM}</strong></td><td>${fgPct}</td>
+            <td>${s["2PM"]}/${s["2PA"]}</td><td>${s["3PM"]}/${s["3PA"]}</td><td>${s.FTM}/${s.FTA}</td>
+            <td>${s.AST}</td><td>${s.OREB}</td><td>${s.DREB}</td><td>${s.OREB+s.DREB}</td>
+            <td>${s.STL}</td><td>${s.BLK}</td><td>${s.TO}</td><td>${s.PF}</td>
+        </tr>`;
     });
 }
 
-function switchTab(id) {
-    document.querySelectorAll('.tab, .section').forEach(el => el.classList.remove('active'));
-    document.getElementById('tab-'+id).classList.add('active'); document.getElementById(id).classList.add('active');
-    
-    if(id==='box') {
-        renderLiveMap(null);
-        const body = document.getElementById('boxBody'); 
-        body.innerHTML = "";
-        
-        Object.values(gameState.players).forEach(p => {
-            const s = p.stats; 
-            const fga = (s["2PA"]+s["3PA"]);
-            const fgPct = fga ? Math.round(((s["2PM"]+s["3PM"])/fga)*100)+'%' : '-';
-            
-            body.innerHTML += `<tr>
-                <td>${p.num}</td>
-                <td class="player-link" onclick="renderLiveMap(${p.num})">${p.name.split(' ')[0]}</td>
-                <td>${(s["2PM"]*2)+(s["3PM"]*3)+s.FTM}</td>
-                <td>${fgPct}</td>
-                <td>${s["2PM"]}/${s["2PA"]}</td>
-                <td>${s["3PM"]}/${s["3PA"]}</td>
-                <td>${s.FTM}/${s.FTA}</td>
-                <td>${s.AST}</td>
-                <td>${s.OREB}</td>
-                <td>${s.DREB}</td>
-                <td>${s.OREB+s.DREB}</td>
-                <td>${s.STL}</td>            <td>${s.TO}</td>             <td>${s.PF}</td>
-            </tr>`;
-        });
-    }
-
-    if(id==='archive') {
-        const list = document.getElementById('archiveList'); list.innerHTML = "";
-        JSON.parse(localStorage.getItem('ball_archives') || "[]").forEach(g => {
-            list.innerHTML += `<div class="archive-card"><div><strong>${g.date} vs ${g.opp}</strong><br>Score: ${g.score}</div><div><button class="view-btn" onclick="viewRecap(${g.id})">VIEW</button><button class="del-btn-small" style="margin-left:5px;" onclick="deleteGame(${g.id})">DEL</button></div></div>`;
-        });
-    }
+function renderLiveMap(num) {
+    drawCourt('liveShotMap', false);
+    const ctx = document.getElementById('liveShotMap').getContext('2d');
+    gameState.shots.forEach(s => {
+        if(num === null || s.pNum == num) {
+            ctx.beginPath(); ctx.arc(s.x, s.y, 7, 0, 2*Math.PI);
+            ctx.fillStyle = s.make ? varColor('--success') : varColor('--error'); ctx.fill();
+        }
+    });
 }
 
-// --- UTILS ---
-function toggleSides() { gameState.isFlipped = !gameState.isFlipped; drawCourt('entryCourt', gameState.isFlipped); }
+function toggleSides() { gameState.isFlipped = !gameState.isFlipped; clearInput(); }
+
 function archiveCurrentGame() {
-    if(!confirm("End game?")) return;
-    let arc = JSON.parse(localStorage.getItem('ball_archives') || "[]");
-    arc.unshift({ id: Date.now(), date: new Date().toLocaleDateString(), opp: gameState.opp, score: gameState.score, players: gameState.players, shots: gameState.shots });
-    localStorage.setItem('ball_archives', JSON.stringify(arc));
-    localStorage.removeItem('ball_current');
-    location.reload();
+    let archives = JSON.parse(localStorage.getItem('ball_archives_v2') || "[]");
+    archives.unshift({ id: Date.now(), date: new Date().toLocaleDateString(), opp: gameState.opp, gameType: gameState.gameType, score: gameState.score, playHistory: gameState.playHistory, players: gameState.players, shots: gameState.shots });
+    localStorage.setItem('ball_archives_v2', JSON.stringify(archives)); localStorage.removeItem('ball_current_v2'); location.reload();
 }
-function deleteGame(id) { if(confirm("Delete?")) { let arc = JSON.parse(localStorage.getItem('ball_archives') || "[]"); arc = arc.filter(g => g.id !== id); localStorage.setItem('ball_archives', JSON.stringify(arc)); switchTab('archive'); renderSetupHistory(); } }
-function clearArchives() { if(confirm("Clear all?")) { localStorage.clear(); location.reload(); } }
 
+function renderSetupHistory() {
+    const list = document.getElementById('setupHistoryList'); let archives = JSON.parse(localStorage.getItem('ball_archives_v2') || "[]");
+    list.innerHTML = archives.length ? "" : "<div style='color:var(--text-muted);padding:10px;'>No history found.</div>";
+    archives.forEach(g => {
+        list.innerHTML += `<div style="display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #222;font-size:0.75rem;">
+            <span>${g.date} — vs <b>${g.opp}</b></span><button class="cta-btn" style="padding:2px 8px;font-size:0.6rem;" onclick="loadGameIntoLiveModules(${g.id})">VIEW</button>
+        </div>`;
+    });
+}
+
+function renderCoreArchives() {
+    const list = document.getElementById('archiveList'); list.innerHTML = "";
+    let archives = JSON.parse(localStorage.getItem('ball_archives_v2') || "[]");
+    if(!archives.length) { list.innerHTML = `<div style="color:var(--text-muted);text-align:center;padding:40px;">No games tracked.</div>`; return; }
+    archives.forEach(g => {
+        list.innerHTML += `<div style="background:var(--bg-surface);padding:15px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+            <div><strong>vs ${g.opp}</strong><div style="font-size:0.75rem;color:var(--text-muted);">${g.date} — ${g.score} pts</div></div>
+            <button class="cta-btn" onclick="loadGameIntoLiveModules(${g.id})">VIEW</button>
+        </div>`;
+    });
+}
+
+function buildLiveAnalytics() {
+    const players = Object.values(gameState.players || {}); if(!players.length) return;
+    const tbody = document.getElementById('an-effTable'); tbody.innerHTML = "";
+    
+    players.forEach(p => {
+        const s = p.stats, pts = (s["2PM"]*2)+(s["3PM"]*3)+s.FTM, fga = s["2PA"]+s["3PA"];
+        const eFG = fga ? (((s["2PM"] + s["3PM"] + (0.5 * s["3PM"])) / fga) * 100).toFixed(1) + '%' : '—';
+        const ts = (fga + 0.44 * s.FTA) ? ((pts / (2 * (fga + 0.44 * s.FTA))) * 100).toFixed(1) + '%' : '—';
+        
+        tbody.innerHTML += `<tr style="border-bottom:1px solid var(--border-color);">
+            <td style="padding:10px; text-align:left; font-weight:700;">#${p.num} ${p.name}</td>
+            <td>${pts}</td><td>${eFG}</td><td>${ts}</td><td>${s.TO ? (s.AST/s.TO).toFixed(1) : s.AST}</td><td>${fga} Att</td>
+        </tr>`;
+    });
+    buildLiveVisuals();
+}
+
+// --- ROSTER EDITOR ---
+function openRosterEditor() {
+    workingRoster = playerMeta.map(p => ({ num: p.num, name: p.name }));
+    renderTempRoster();
+    document.getElementById('rosterOverlay').style.display = 'flex';
+}
+function renderTempRoster() {
+    workingRoster.sort((a, b) => a.num - b.num);
+    const list = document.getElementById('tempRosterList'); list.innerHTML = "";
+    workingRoster.forEach((p, i) => {
+        list.innerHTML += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg-surface-elevated);border:1px solid var(--border-color);border-radius:6px;font-size:0.8rem;">
+            <span><b style="color:var(--primary);">#${p.num}</b> ${p.name}</span>
+            <button class="cta-btn" style="background:var(--error);padding:3px 10px;font-size:0.65rem;margin:0;" onclick="removePlayerFromTempList(${i})">REMOVE</button>
+        </div>`;
+    });
+    document.getElementById('rosterCountBadge').innerText = `${workingRoster.length} Players`;
+}
+function addPlayerToTempList() {
+    const numEl = document.getElementById('newPlayerNum'), nameEl = document.getElementById('newPlayerName');
+    const num = parseInt(numEl.value, 10), name = nameEl.value.trim();
+    if (isNaN(num) || !name) { alert('Enter a jersey number and a name.'); return; }
+    if (workingRoster.some(p => p.num === num)) { alert(`#${num} is already on the roster.`); return; }
+    workingRoster.push({ num, name }); numEl.value = ""; nameEl.value = ""; renderTempRoster();
+}
+function removePlayerFromTempList(i) { workingRoster.splice(i, 1); renderTempRoster(); }
+function closeAndSaveRoster() {
+    playerMeta = workingRoster.slice();
+    localStorage.setItem('ball_roster_v2', JSON.stringify(playerMeta));
+    document.getElementById('rosterOverlay').style.display = 'none';
+}
+
+// --- SAVE / EXPORT / IMPORT ---
+function saveCurrentGame(e) {
+    localStorage.setItem('ball_current_v2', JSON.stringify(gameState));
+    const btn = e && e.target; if (btn) { const t = btn.innerText; btn.innerText = '✅ SAVED'; setTimeout(() => btn.innerText = t, 1200); }
+}
+function downloadFile(name, content, type) {
+    const blob = new Blob([content], { type }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportGameData(format, fromRecap) {
+    const g = (fromRecap && currentRecapGame) ? currentRecapGame : gameState;
+    const safe = String(g.opp || 'game').replace(/[^a-z0-9]+/gi, '_');
+    const stamp = (g.date || new Date().toLocaleDateString()).replace(/\//g, '-');
+    if (format === 'json') { downloadFile(`vs_${safe}_${stamp}.json`, JSON.stringify(g, null, 2), 'application/json'); return; }
+    const rows = [["#","Player","PTS","FGM","FGA","FG%","2PM","2PA","3PM","3PA","FTM","FTA","AST","OREB","DREB","REB","STL","BLK","TO","PF"]];
+    Object.values(g.players || {}).forEach(p => {
+        const s = p.stats, fgm = s["2PM"]+s["3PM"], fga = s["2PA"]+s["3PA"];
+        rows.push([p.num, p.name, (s["2PM"]*2)+(s["3PM"]*3)+s.FTM, fgm, fga, fga ? Math.round(fgm/fga*100)+'%' : '', s["2PM"], s["2PA"], s["3PM"], s["3PA"], s.FTM, s.FTA, s.AST, s.OREB, s.DREB, s.OREB+s.DREB, s.STL, s.BLK||0, s.TO, s.PF]);
+    });
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    downloadFile(`vs_${safe}_${stamp}.csv`, csv, 'text/csv');
+}
+function triggerMasterImport() { document.getElementById('importHiddenInput').click(); }
+function handleMasterImport(e) {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            let data = JSON.parse(reader.result); if (!Array.isArray(data)) data = [data];
+            let archives = JSON.parse(localStorage.getItem('ball_archives_v2') || "[]"), added = 0;
+            data.forEach(g => {
+                if (!g || !g.players) return;
+                g.id = g.id || Date.now() + added; g.date = g.date || new Date().toLocaleDateString();
+                g.gameType = g.gameType || "Regular Season"; g.shots = g.shots || []; g.playHistory = g.playHistory || [];
+                if (archives.some(a => String(a.id) === String(g.id))) return;
+                archives.unshift(g); added++;
+            });
+            localStorage.setItem('ball_archives_v2', JSON.stringify(archives));
+            alert(`Imported ${added} game(s).`); renderCoreArchives(); buildStartupHubAnalytics();
+        } catch (err) { alert('That file is not a valid game export (.json).'); }
+        e.target.value = "";
+    };
+    reader.readAsText(file);
+}
+function clearArchives() {
+    if (!confirm('Delete ALL games, archives, and the saved roster? This cannot be undone.')) return;
+    localStorage.clear(); location.reload();
+}
+
+// --- LIVE ANALYTICS PANELS (KPIs, Shot Profile, Scoring by Quarter) ---
+function buildLiveVisuals() {
+    const players = Object.values(gameState.players || {});
+    let fgm=0, fga=0, tpm=0, tpa=0, ftm=0, fta=0, ast=0, to=0, reb=0;
+    players.forEach(p => { const s=p.stats; fgm+=s["2PM"]+s["3PM"]; fga+=s["2PA"]+s["3PA"]; tpm+=s["3PM"]; tpa+=s["3PA"]; ftm+=s.FTM; fta+=s.FTA; ast+=s.AST; to+=s.TO; reb+=s.OREB+s.DREB; });
+    const pct = (m, a) => a ? Math.round(m/a*100)+'%' : '—';
+    const kpi = (label, val, sub) => `<div style="background:var(--bg-surface);border:1px solid var(--border-color);border-radius:10px;padding:10px;text-align:center;"><div style="font-size:0.6rem;color:var(--text-muted);font-weight:700;text-transform:uppercase;">${label}</div><div style="font-size:1.3rem;font-weight:800;color:var(--primary);">${val}</div><div style="font-size:0.6rem;color:var(--text-muted);">${sub}</div></div>`;
+    document.getElementById('an-kpis').innerHTML =
+        kpi('Points', gameState.score, `${reb} REB`) + kpi('FG%', pct(fgm, fga), `${fgm}/${fga}`) +
+        kpi('3P%', pct(tpm, tpa), `${tpm}/${tpa}`) + kpi('AST/TO', to ? (ast/to).toFixed(1) : ast, `${ast} AST • ${to} TO`);
+
+    // Shot profile by zone
+    const zones = {}; (gameState.shots || []).forEach(s => { const z = s.zone || 'Unzoned'; zones[z] = zones[z] || { m:0, a:0 }; zones[z].a++; if (s.make) zones[z].m++; });
+    const c = document.getElementById('an-shotProfileCanvas'), ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
+    const keys = Object.keys(zones), legend = document.getElementById('an-shotProfileLegend'); legend.innerHTML = "";
+    if (!keys.length) { ctx.fillStyle = '#666'; ctx.font = '12px sans-serif'; ctx.fillText('No shots logged yet', 90, 70); }
+    const maxA = Math.max(1, ...keys.map(k => zones[k].a)), barW = Math.min(50, (c.width - 20) / Math.max(1, keys.length) - 10);
+    keys.forEach((k, i) => {
+        const x = 10 + i * (barW + 10), hA = (zones[k].a / maxA) * 110, hM = (zones[k].m / maxA) * 110;
+        ctx.fillStyle = varColor('--error') || '#e74c3c'; ctx.fillRect(x, 120 - hA, barW, hA);
+        ctx.fillStyle = varColor('--success') || '#2ecc71'; ctx.fillRect(x, 120 - hM, barW, hM);
+        legend.innerHTML += `<div style="display:flex;justify-content:space-between;font-size:0.65rem;"><span>${i+1}. ${k}</span><span style="color:var(--primary);font-weight:700;">${zones[k].m}/${zones[k].a} (${pct(zones[k].m, zones[k].a)})</span></div>`;
+        ctx.fillStyle = '#aaa'; ctx.font = '10px sans-serif'; ctx.fillText(String(i+1), x + barW/2 - 3, 130);
+    });
+
+    // Scoring by quarter
+    const q = [0,0,0,0,0];
+    (gameState.playHistory || []).forEach(p => { const i = (p.quarter || 1) - 1; if (p.type === '2PM') q[i]+=2; else if (p.type === '3PM') q[i]+=3; else if (p.type === 'FTM') q[i]+=1; });
+    const qc = document.getElementById('an-quarterCanvas'), qx = qc.getContext('2d'); qx.clearRect(0, 0, qc.width, qc.height);
+    const maxQ = Math.max(1, ...q), slot = qc.width / 5;
+    q.forEach((v, i) => {
+        const h = (v / maxQ) * 65, x = i * slot + slot * 0.2, w = slot * 0.6;
+        qx.fillStyle = (gameState.quarter === i+1) ? (varColor('--primary') || '#00ffcc') : '#2f6f63';
+        qx.fillRect(x, 75 - h, w, h);
+        qx.fillStyle = '#fff'; qx.font = 'bold 12px sans-serif'; qx.fillText(String(v), x + w/2 - 6, 70 - h);
+        qx.fillStyle = '#888'; qx.font = '11px sans-serif'; qx.fillText(i === 4 ? 'OT' : 'Q'+(i+1), x + w/2 - 8, 93);
+    });
+}
+
+// --- ALL GAMES (historical) PANEL ---
+function buildAnalyticsDashboard() {
+    const archives = JSON.parse(localStorage.getItem('ball_archives_v2') || "[]");
+    drawCourt('analyticsZoneMap', false);
+    const ctx = document.getElementById('analyticsZoneMap').getContext('2d');
+    const bucket = document.getElementById('analyticsMetricsBucket');
+    if (!archives.length) { bucket.innerHTML = `<div style="color:var(--text-muted);font-size:0.75rem;text-align:center;padding:20px;">No archived games yet.</div>`; return; }
+    const totals = {};
+    archives.forEach(g => {
+        (g.shots || []).forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, 2*Math.PI); ctx.fillStyle = s.make ? "rgba(46,204,113,0.45)" : "rgba(231,76,60,0.35)"; ctx.fill(); });
+        Object.values(g.players || {}).forEach(p => {
+            const t = totals[p.num] = totals[p.num] || { num: p.num, name: p.name, gp: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ast: 0, reb: 0 };
+            const s = p.stats; t.gp++; t.pts += (s["2PM"]*2)+(s["3PM"]*3)+s.FTM; t.fgm += s["2PM"]+s["3PM"]; t.fga += s["2PA"]+s["3PA"]; t.tpm += s["3PM"]; t.tpa += s["3PA"]; t.ast += s.AST; t.reb += s.OREB+s.DREB;
+        });
+    });
+    const ppg = Math.round(archives.reduce((a, g) => a + (g.score || 0), 0) / archives.length);
+    let html = `<div style="font-size:0.75rem;margin-bottom:8px;"><b>${archives.length}</b> games • <b style="color:var(--primary);">${ppg}</b> team PPG</div>
+      <table style="width:100%;border-collapse:collapse;font-size:0.7rem;text-align:center;"><tr style="color:var(--text-muted);"><th style="text-align:left;">Player</th><th>GP</th><th>PPG</th><th>FG%</th><th>3P%</th><th>APG</th><th>RPG</th></tr>`;
+    Object.values(totals).sort((a, b) => b.pts/b.gp - a.pts/a.gp).forEach(t => {
+        html += `<tr style="border-top:1px solid var(--border-color);"><td style="text-align:left;padding:5px 0;">#${t.num} ${t.name}</td><td>${t.gp}</td><td>${(t.pts/t.gp).toFixed(1)}</td><td>${t.fga ? Math.round(t.fgm/t.fga*100)+'%' : '—'}</td><td>${t.tpa ? Math.round(t.tpm/t.tpa*100)+'%' : '—'}</td><td>${(t.ast/t.gp).toFixed(1)}</td><td>${(t.reb/t.gp).toFixed(1)}</td></tr>`;
+    });
+    bucket.innerHTML = html + `</table>`;
+}
+
+// --- ONE-TIME MIGRATION: bring games archived on the old version into this one ---
+(function migrateOldArchives() {
+    if (localStorage.getItem('ball_migrated_v2')) return;
+    try {
+        const old = JSON.parse(localStorage.getItem('ball_archives') || "[]");
+        if (old.length) {
+            const arc = JSON.parse(localStorage.getItem('ball_archives_v2') || "[]");
+            old.forEach(g => {
+                if (arc.some(a => String(a.id) === String(g.id))) return;
+                Object.values(g.players || {}).forEach(p => { p.stats.BLK = p.stats.BLK || 0; });
+                arc.push({ id: g.id, date: g.date, opp: g.opp, gameType: "Regular Season", score: g.score, players: g.players, shots: g.shots || [], playHistory: (g.playHistory || []).map(p => ({ ...p, quarter: p.quarter || 1 })) });
+            });
+            localStorage.setItem('ball_archives_v2', JSON.stringify(arc));
+        }
+        localStorage.setItem('ball_migrated_v2', '1');
+    } catch (e) {}
+})();
+function varColor(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 </script>
 <script>
 if ('serviceWorker' in navigator) {

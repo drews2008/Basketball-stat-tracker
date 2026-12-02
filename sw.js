@@ -1,5 +1,5 @@
 // Offline cache for the stat tracker. Bump CACHE when files change so devices pick up updates.
-const CACHE = 'ball-tracker-v1';
+const CACHE = 'ball-tracker-v2';
 const FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
