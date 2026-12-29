@@ -183,8 +183,31 @@
   .cta-btn:hover { background: #00e6b8; box-shadow: 0 4px 15px var(--primary-glow); }
   .secondary-btn { background: #22222b; color: #fff; border: 1px solid var(--border-color); }
 
-  .analytics-grid-layout { display: flex; gap: 20px; padding: 20px; overflow-y: auto; height: 100%; box-sizing: border-box; }
+  .analytics-grid-layout { display: flex; flex-shrink: 0; gap: 20px; padding: 20px; box-sizing: border-box; }
   .analytics-panel-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+
+  /* --- TURNOVER / FOUL TYPE BREAKDOWNS --- */
+  .bd-grid { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .bd-card { flex: 1 1 300px; min-width: 0; box-sizing: border-box; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; }
+  .bd-title { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+  .bd-title b { font-size: 1.1rem; color: var(--text-main); }
+  .bd-title small { font-size: 0.65rem; color: var(--text-muted); text-transform: none; letter-spacing: 0; font-weight: 600; }
+  .bd-row { display: grid; grid-template-columns: 112px 1fr 66px; gap: 8px; align-items: center; font-size: 0.72rem; padding: 4px 0; }
+  .bd-row.zero { opacity: 0.45; }
+  .bd-track { height: 12px; }
+  .bd-fill { height: 100%; background: var(--secondary); border-radius: 0 4px 4px 0; }
+  .bd-val { text-align: right; font-weight: 700; white-space: nowrap; }
+  .bd-val span { color: var(--text-muted); font-weight: 600; }
+  .bd-quarters { display: flex; gap: 6px; margin: 10px 0; }
+  .bd-quarters div { flex: 1; text-align: center; background: var(--bg-surface-elevated); border-radius: 6px; padding: 6px 0; font-size: 0.62rem; color: var(--text-muted); }
+  .bd-quarters b { display: block; font-size: 0.9rem; color: var(--text-main); }
+  .bd-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .bd-table { width: 100%; border-collapse: collapse; font-size: 0.7rem; text-align: center; }
+  .bd-table th { color: var(--text-muted); font-weight: 700; padding: 6px 5px; font-size: 0.62rem; vertical-align: bottom; }
+  .bd-table td { padding: 7px 5px; border-top: 1px solid var(--border-color); }
+  .bd-table th:first-child, .bd-table td:first-child { text-align: left; white-space: nowrap; position: sticky; left: 0; background: var(--bg-surface); }
+  .bd-table .nil { color: #55555f; }
+  .bd-note { font-size: 0.62rem; color: var(--text-muted); margin-top: 8px; }
 
   #readOnlyBanner { display: none; background: var(--error); color: #fff; text-align: center; font-weight: 800; font-size: 0.8rem; padding: 6px; text-transform: uppercase; letter-spacing: 1.5px; border-bottom: 1px solid rgba(0,0,0,0.3); }
 
@@ -563,9 +586,10 @@ header {
       <div style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px;">Scoring by Quarter</div>
       <canvas id="an-quarterCanvas" width="600" height="100" style="width:100%; height:auto;"></canvas>
     </div>
+    <div id="an-breakdowns" class="bd-grid"></div>
   </div>
 
-  <div id="apane-history" style="flex:1; min-height:0; display:none; overflow-y:auto; padding-bottom:90px;">
+  <div id="apane-history" style="flex:1; min-height:0; display:none; flex-direction:column; overflow-y:auto; padding-bottom:90px;">
     <div class="analytics-grid-layout">
       <div class="analytics-panel-card">
         <h3 style="margin:0 0 15px 0; font-size:0.9rem; color:var(--primary); text-transform:uppercase;">Shot Zone Map</h3>
@@ -578,6 +602,7 @@ header {
         <div style="flex:1; overflow-y:auto; background:var(--bg-main); border:1px solid var(--border-color); border-radius:8px; padding:10px;" id="analyticsMetricsBucket"></div>
       </div>
     </div>
+    <div id="hist-breakdowns" class="bd-grid" style="padding:0 20px 20px 20px;"></div>
   </div>
 </div>
 
@@ -1089,6 +1114,7 @@ function buildLiveAnalytics() {
         </tr>`;
     });
     buildLiveVisuals();
+    renderBreakdowns('an-breakdowns', [gameState]);
 }
 
 // --- ROSTER EDITOR ---
@@ -1211,12 +1237,68 @@ function buildLiveVisuals() {
     });
 }
 
+// --- TURNOVER / FOUL TYPE BREAKDOWNS (used by This Game and All Games) ---
+// Reads the sub-type saved on each play. To add steals or blocks, add ['STL', 'Steals'] or ['BLK', 'Blocks'] here.
+const BREAKDOWN_STATS = [['TO', 'Turnovers'], ['PF', 'Fouls']];
+const UNTYPED = 'No type saved';
+
+function tallySubTypes(games, stat) {
+    const t = { total: 0, types: {}, quarters: [0,0,0,0,0], players: {} };
+    SUB_METRICS[stat].forEach(k => t.types[k] = 0);
+    const add = (pNum, name, type, n) => {
+        const pl = t.players[pNum] = t.players[pNum] || { num: pNum, name, total: 0, types: {} };
+        pl.total += n; pl.types[type] = (pl.types[type] || 0) + n;
+        t.types[type] = (t.types[type] || 0) + n; t.total += n;
+    };
+    games.forEach(g => {
+        const logged = {};
+        (g.playHistory || []).forEach(p => {
+            if (p.type !== stat) return;
+            const type = SUB_METRICS[stat].includes(p.desc) ? p.desc : UNTYPED;
+            const info = (g.players || {})[p.pNum];
+            add(p.pNum, info ? info.name : '', type, 1);
+            logged[p.pNum] = (logged[p.pNum] || 0) + 1;
+            const q = (p.quarter || 1) - 1; if (q in t.quarters) t.quarters[q]++;
+        });
+        // Older games can have box score counts with no matching play. Count them so totals match the box score.
+        Object.values(g.players || {}).forEach(p => {
+            const missing = (p.stats[stat] || 0) - (logged[p.num] || 0);
+            if (missing > 0) add(p.num, p.name, UNTYPED, missing);
+        });
+    });
+    return t;
+}
+
+function renderBreakdowns(targetId, games) {
+    document.getElementById(targetId).innerHTML = games.length ? BREAKDOWN_STATS.map(([stat, title]) => breakdownCard(tallySubTypes(games, stat), title, games.length)).join('') : '';
+}
+
+function breakdownCard(t, title, gameCount) {
+    const perGame = gameCount > 1 ? ` <small>${(t.total / gameCount).toFixed(1)} per game</small>` : '';
+    const head = `<div class="bd-title"><span>${title} by Type</span><span><b>${t.total}</b>${perGame}</span></div>`;
+    if (!t.total) return `<div class="bd-card">${head}<div class="bd-note">None logged yet.</div></div>`;
+    const types = Object.keys(t.types).sort((a, b) => (a === UNTYPED) - (b === UNTYPED) || t.types[b] - t.types[a]);
+    const max = Math.max(...Object.values(t.types));
+    const bars = types.map(k => {
+        const n = t.types[k], pct = Math.round(n / t.total * 100);
+        return `<div class="bd-row ${n ? '' : 'zero'}" title="${k}: ${n} of ${t.total} (${pct}%)"><span>${k}</span><div class="bd-track"><div class="bd-fill" style="width:${n / max * 100}%;"></div></div><span class="bd-val">${n} <span>${pct}%</span></span></div>`;
+    }).join('');
+    const quarters = t.quarters.map((n, i) => `<div><b>${n}</b>${i === 4 ? 'OT' : 'Q' + (i + 1)}</div>`).join('');
+    const cols = types.filter(k => t.types[k]);
+    const rows = Object.values(t.players).sort((a, b) => b.total - a.total || a.num - b.num).map(p =>
+        `<tr><td>#${p.num} ${p.name}</td><td><b>${p.total}</b></td>${cols.map(k => p.types[k] ? `<td>${p.types[k]}</td>` : '<td class="nil">0</td>').join('')}</tr>`).join('');
+    const note = t.types[UNTYPED] ? `<div class="bd-note">"${UNTYPED}" = counted in the box score, but no type was recorded.</div>` : '';
+    return `<div class="bd-card">${head}${bars}<div class="bd-quarters">${quarters}</div>
+        <div class="bd-scroll"><table class="bd-table"><tr><th>Player</th><th>Total</th>${cols.map(k => `<th>${k}</th>`).join('')}</tr>${rows}</table></div>${note}</div>`;
+}
+
 // --- ALL GAMES (historical) PANEL ---
 function buildAnalyticsDashboard() {
     const archives = JSON.parse(localStorage.getItem('ball_archives_v2') || "[]");
     drawCourt('analyticsZoneMap', false);
     const ctx = document.getElementById('analyticsZoneMap').getContext('2d');
     const bucket = document.getElementById('analyticsMetricsBucket');
+    renderBreakdowns('hist-breakdowns', archives);
     if (!archives.length) { bucket.innerHTML = `<div style="color:var(--text-muted);font-size:0.75rem;text-align:center;padding:20px;">No archived games yet.</div>`; return; }
     const totals = {};
     archives.forEach(g => {
