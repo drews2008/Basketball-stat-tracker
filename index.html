@@ -170,8 +170,35 @@
   }
 
   /* --- FOUL AND WARNING GRAPHICS --- */
-  .player-control-row.fouled-out-lock { opacity: 0.25; pointer-events: none; }
+  .player-control-row.fouled-out-lock .matrix-action-grid { opacity: 0.2; pointer-events: none; }
   .foul-alert-banner { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(231, 76, 60, 0.15); border-radius:10px; display:flex; align-items:center; justify-content:center; pointer-events:none; font-weight:900; color: var(--error); font-size: 1.1rem; letter-spacing: 2px; }
+
+  /* --- SUBSTITUTIONS (5 on the floor) --- */
+  .floor-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-shrink: 0; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .floor-bar button { background: var(--secondary); color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 0.75rem; font-weight: 800; cursor: pointer; }
+  .roster-interaction-vault.floor-view { gap: 8px; padding: 8px 10px 12px 10px; }
+  .floor-view .player-control-row { flex: 1 0 auto; padding: 8px 10px; gap: 6px; }
+  .floor-view .player-identity-card .name { flex: 1; min-width: 0; }
+  .floor-view .matrix-action-grid { flex: 1; gap: 6px 10px; }
+  .floor-view .sub-group-container { gap: 6px; }
+  .floor-view button.action-trigger { padding: 0; min-height: 40px; }
+  .sub-out-btn { position: relative; z-index: 2; flex-shrink: 0; background: #3a2f10; color: var(--warning); border: 1px solid #6b571c; border-radius: 8px; padding: 9px 14px; font-size: 0.75rem; font-weight: 800; cursor: pointer; }
+  .empty-slot { flex: 1 0 auto; min-height: 60px; background: transparent; border: 2px dashed var(--border-color); border-radius: 12px; color: var(--primary); font-size: 0.9rem; font-weight: 800; cursor: pointer; }
+  /* Sideways screens are short, so the name and SUB OUT sit beside the buttons to fit all five. */
+  @media (orientation: landscape) {
+    .floor-view .player-control-row { flex-direction: row; align-items: stretch; gap: 10px; }
+    .floor-view .player-identity-card { width: 104px; flex-shrink: 0; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 4px; }
+    .floor-view .player-identity-card .num { font-size: 1.05rem; }
+    .floor-view .player-identity-card .name { flex: none; font-size: 0.75rem; }
+    .floor-view .matrix-action-grid { width: auto; min-width: 0; }
+    .floor-view .matrix-action-grid .sub-group-container { min-width: 0; }
+    .floor-view button.action-trigger { font-size: 0.78rem; }
+  }
+  .pick-grid { flex: 0 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .pick-grid button { background: #22222b; color: #fff; border: 1px solid var(--border-color); cursor: pointer; }
+  .pick-grid button small { display: block; margin-top: 3px; font-size: 0.65rem; font-weight: 600; opacity: 0.75; }
+  .pick-grid button.on { background: var(--primary); color: #000; border-color: var(--primary); }
+  .pick-grid button:disabled { opacity: 0.35; }
 
   /* --- DATA TABLES --- */
   .table-scroll-shield { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; background: var(--bg-main); margin: 12px; border-radius: 8px; border: 1px solid var(--border-color); }
@@ -304,8 +331,19 @@ header {
   <div class="dashboard-card" style="max-width: 480px; padding: 25px;">
     <h2 style="color: var(--primary); margin: 0 0 4px 0; font-size: 1.4rem;">RECORD ASSIST</h2>
     <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0 0 20px 0;">Select the teammate who delivered the pass leading directly to this basket.</p>
-    <div id="assistGrid" class="widen-dialog-grid"></div>
+    <div id="assistGrid" class="widen-dialog-grid" style="min-height:0; overflow-y:auto;"></div>
+    <button class="cta-btn secondary-btn" style="margin-top: 12px; width: 100%;" id="assistBenchBtn">PASSER NOT LISTED? SHOW BENCH</button>
     <button class="action-trigger miss-btn" style="margin-top: 16px; width: 100%; border-radius: 10px; font-weight: 700; padding: 16px 0;" id="noAssistBtn">UNASSISTED FIELD GOAL</button>
+  </div>
+</div>
+
+<div id="subOverlay" class="modal-overlay" style="display: none;">
+  <div class="dashboard-card" style="max-width: 480px; padding: 22px;">
+    <h2 id="subTitle" style="color: var(--primary); margin: 0 0 4px 0; font-size: 1.3rem;"></h2>
+    <p id="subHint" style="color: var(--text-muted); font-size: 0.85rem; margin: 0 0 16px 0;"></p>
+    <div id="subGrid" class="widen-dialog-grid pick-grid"></div>
+    <button id="lineupSaveBtn" class="cta-btn" style="margin-top: 14px; width: 100%; flex-shrink: 0;" onclick="saveLineup()"></button>
+    <button class="cta-btn secondary-btn" style="margin-top: 10px; width: 100%; flex-shrink: 0;" onclick="closeSubOverlay()">CANCEL</button>
   </div>
 </div>
 
@@ -634,7 +672,7 @@ let playerMeta = JSON.parse(localStorage.getItem("ball_roster_v2")) || [
 ];
 
 let workingRoster = [];
-let gameState = { opp: "", gameType: "Regular Season", score: 0, quarter: 1, players: {}, playHistory: [], isFlipped: false, shots: [] };
+let gameState = { opp: "", gameType: "Regular Season", score: 0, quarter: 1, players: {}, playHistory: [], isFlipped: false, shots: [], onCourt: [] };
 let activeLoc = null, activeStatType = null, currentRecapGame = null, isReadOnly = false;
 
 const SUB_METRICS = {
@@ -811,13 +849,13 @@ function exitReadOnlyMode() { isReadOnly = false; location.reload(); }
 
 function startGame() {
     isReadOnly = false; renderQuarterBar();
-    gameState = { opp: document.getElementById('oppName').value || "Opponent", gameType: document.getElementById('gameType').value, score: 0, quarter: 1, players: {}, playHistory: [], isFlipped: false, shots: [] };
+    gameState = { opp: document.getElementById('oppName').value || "Opponent", gameType: document.getElementById('gameType').value, score: 0, quarter: 1, players: {}, playHistory: [], isFlipped: false, shots: [], onCourt: [] };
     playerMeta.forEach(p => { 
         gameState.players[p.num] = { num: p.num, name: p.name, stats: { "2PM":0,"2PA":0, "3PM":0,"3PA":0, "FTM":0,"FTA":0, "AST":0, "OREB":0, "DREB":0, "STL":0, "BLK":0, "TO":0, "PF":0 } };
     });
     document.getElementById('setupOverlay').style.display = 'none';
     document.getElementById('oppDisplay').innerText = `${gameState.gameType} • vs ${gameState.opp}`;
-    commitSync();
+    ensureLineup(); commitSync();
 }
 
 function resumeGame() { 
@@ -825,7 +863,7 @@ function resumeGame() {
     document.getElementById('setupOverlay').style.display = 'none'; 
     document.getElementById('teamScore').innerText = gameState.score;
     document.getElementById('oppDisplay').innerText = `${gameState.gameType} • vs ${gameState.opp}`;
-    commitSync();
+    ensureLineup(); commitSync();
 }
 
 function commitSync() {
@@ -844,14 +882,95 @@ function renderQuarterBar() {
 
 function setQuarter(q) { if(!isReadOnly) { gameState.quarter = q; commitSync(); } }
 
+// --- SUBSTITUTIONS ---
+// gameState.onCourt holds the jersey numbers on the floor, in card order. Never more than 5.
+const FLOOR_SIZE = 5;
+let lineupDraft = [];
+
+function isFouledOut(p) { return p.stats.PF >= 5; }
+function floorPlayers() { return (gameState.onCourt || []).map(n => gameState.players[n]).filter(Boolean); }
+function benchPlayers() { return Object.values(gameState.players).filter(p => !(gameState.onCourt || []).includes(p.num)); }
+
+// New game, or a saved game from before subs existed: ask who is on the floor.
+function ensureLineup() {
+    if ((gameState.onCourt || []).length) return;
+    const all = Object.values(gameState.players);
+    gameState.onCourt = all.length <= FLOOR_SIZE ? all.map(p => p.num) : [];
+    if (!gameState.onCourt.length && all.length) openLineup();
+}
+
+function setFloor(nums) {
+    gameState.onCourt = nums.slice(0, FLOOR_SIZE);
+    // Drop a half-entered shot if that shooter just left the floor.
+    if (activeStatType && !gameState.onCourt.includes(activeStatType.pNum)) activeStatType = null;
+    closeSubOverlay(); commitSync();
+}
+
+function subButton(p, onTap) {
+    const btn = document.createElement('button'), s = p.stats, out = isFouledOut(p);
+    btn.innerHTML = `#${p.num} ${p.name}<small>${out ? 'FOULED OUT' : `${(s["2PM"]*2)+(s["3PM"]*3)+s.FTM} PTS • ${s.PF} PF`}</small>`;
+    btn.disabled = out; btn.onclick = onTap;
+    return btn;
+}
+
+// One-for-one sub. outNum = null fills an empty spot.
+function openSub(outNum) {
+    if (isReadOnly) return;
+    const out = outNum === null ? null : gameState.players[outNum], grid = document.getElementById('subGrid'), bench = benchPlayers();
+    document.getElementById('subTitle').innerText = out ? `OUT: #${out.num} ${out.name}` : 'SUB IN';
+    document.getElementById('subHint').innerText = bench.some(p => !isFouledOut(p)) ? 'Tap who is coming in.' : 'Nobody is available on the bench.';
+    grid.innerHTML = "";
+    bench.forEach(p => grid.appendChild(subButton(p, () =>
+        setFloor(out ? gameState.onCourt.map(n => n === out.num ? p.num : n) : [...gameState.onCourt, p.num]))));
+    document.getElementById('lineupSaveBtn').style.display = 'none';
+    document.getElementById('subOverlay').style.display = 'flex';
+}
+
+// Pick the whole five at once: starters, or several subs at one whistle.
+function openLineup() {
+    if (isReadOnly) return;
+    lineupDraft = floorPlayers().filter(p => !isFouledOut(p)).map(p => p.num);
+    document.getElementById('subTitle').innerText = gameState.onCourt.length ? 'CHANGE LINEUP' : 'STARTING FIVE';
+    document.getElementById('lineupSaveBtn').style.display = 'block';
+    document.getElementById('subOverlay').style.display = 'flex';
+    renderLineupPicker();
+}
+
+function renderLineupPicker() {
+    const grid = document.getElementById('subGrid'), full = lineupDraft.length >= FLOOR_SIZE, save = document.getElementById('lineupSaveBtn');
+    document.getElementById('subHint').innerText = full ? 'Five picked. To change one, tap them off first.' : 'Tap players on or off the floor.';
+    grid.innerHTML = "";
+    Object.values(gameState.players).forEach(p => {
+        const on = lineupDraft.includes(p.num);
+        const btn = subButton(p, () => { lineupDraft = on ? lineupDraft.filter(n => n !== p.num) : [...lineupDraft, p.num]; renderLineupPicker(); });
+        if (on) btn.classList.add('on'); else if (full) btn.disabled = true;
+        grid.appendChild(btn);
+    });
+    save.innerText = `SET LINEUP (${lineupDraft.length}/${FLOOR_SIZE})`;
+    save.disabled = !lineupDraft.length; save.style.opacity = lineupDraft.length ? 1 : 0.4;
+}
+
+// Players who stay keep their card position; new players take the open positions.
+function saveLineup() {
+    const incoming = lineupDraft.filter(n => !gameState.onCourt.includes(n));
+    const kept = gameState.onCourt.map(n => lineupDraft.includes(n) ? n : incoming.shift()).filter(n => n !== undefined);
+    setFloor([...kept, ...incoming]);
+}
+
+function closeSubOverlay() { document.getElementById('subOverlay').style.display = 'none'; }
+
 function renderEntryList() {
     const container = document.getElementById('entryCards'); container.innerHTML = "";
-    Object.values(gameState.players).forEach(p => {
+    // Past games show the full roster. Live games show only who is on the floor.
+    const shown = isReadOnly ? Object.values(gameState.players) : floorPlayers();
+    container.classList.toggle('floor-view', !isReadOnly);
+    if (!isReadOnly) container.innerHTML = `<div class="floor-bar"><span>On the floor: ${shown.length}</span><button onclick="openLineup()">CHANGE LINEUP</button></div>`;
+    shown.forEach(p => {
         const isFouledOut = p.stats.PF >= 5, isPending = activeStatType && activeStatType.pNum === p.num;
         const disabledAttr = isReadOnly ? 'disabled' : '';
         container.innerHTML += `
           <div class="player-control-row ${isFouledOut ? 'fouled-out-lock' : ''}">
-            <div class="player-identity-card"><span class="num">#${p.num}</span><span class="name">${p.name}</span></div>
+            <div class="player-identity-card"><span class="num">#${p.num}</span><span class="name">${p.name}</span>${isReadOnly ? '' : `<button class="sub-out-btn" onclick="openSub(${p.num})">SUB OUT</button>`}</div>
             <div class="matrix-action-grid">
               <div class="sub-group-container">
                 <button ${disabledAttr} class="action-trigger make-btn ${isPending && activeStatType.isMake ? 'pending-shot' : ''}" onclick="handleShotTrigger(${p.num}, true, event)">MAKE</button>
@@ -875,6 +994,10 @@ function renderEntryList() {
             ${isFouledOut ? '<div class="foul-alert-banner">FOULED OUT</div>' : ''}
           </div>`;
     });
+    if (!isReadOnly) {
+        const open = Math.min(FLOOR_SIZE - shown.length, benchPlayers().filter(p => !isFouledOut(p)).length);
+        for (let i = 0; i < open; i++) container.innerHTML += `<button class="empty-slot" onclick="openSub(null)">+ SUB IN</button>`;
+    }
 }
 
 function updateLiveFeedLog() {
@@ -971,7 +1094,7 @@ function processTelemetryShot() {
 
 function openAssistOverlay(scorerNum, type, dist, zone, shotId) {
     const grid = document.getElementById('assistGrid'); grid.innerHTML = "";
-    Object.values(gameState.players).forEach(p => {
+    const addPassers = list => list.forEach(p => {
         if(p.num !== scorerNum && p.stats.PF < 5) {
             const btn = document.createElement('button');
             btn.className = "cta-btn secondary-btn";
@@ -980,6 +1103,10 @@ function openAssistOverlay(scorerNum, type, dist, zone, shotId) {
             grid.appendChild(btn);
         }
     });
+    addPassers(floorPlayers());
+    const benchBtn = document.getElementById('assistBenchBtn');
+    benchBtn.style.display = 'block';
+    benchBtn.onclick = () => { addPassers(benchPlayers()); benchBtn.style.display = 'none'; };
     document.getElementById('noAssistBtn').onclick = () => closeAssistOverlay(null, scorerNum, type, dist, zone, shotId);
     document.getElementById('assistOverlay').style.display = 'flex';
 }
