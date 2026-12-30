@@ -499,7 +499,7 @@ header {
 <header>
   <div class="score-banner">LIVE • <span id="teamScore">0</span></div>
   <div id="quarterBar" style="display:flex;"></div>
-  <div id="oppDisplay" style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform:uppercase; letter-spacing:0.5px;"></div>
+  <div id="oppDisplay" onclick="renameOpponent(gameState.id)" title="Tap to change the opponent name" style="cursor:pointer; padding:8px 0; font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform:uppercase; letter-spacing:0.5px;"></div>
 </header>
 
 <div class="tabs-nav">
@@ -840,7 +840,7 @@ function loadGameIntoLiveModules(id) {
     document.getElementById('setupOverlay').style.display = 'none';
     document.getElementById('readOnlyBanner').style.display = 'block';
     document.getElementById('teamScore').innerText = gameState.score;
-    document.getElementById('oppDisplay').innerText = `${gameState.gameType} • vs ${gameState.opp}`;
+    showOpponent();
     document.getElementById('boxFooterControls').style.display = 'none';
     commitSync(); switchTab('box');
 }
@@ -854,7 +854,7 @@ function startGame() {
         gameState.players[p.num] = { num: p.num, name: p.name, stats: { "2PM":0,"2PA":0, "3PM":0,"3PA":0, "FTM":0,"FTA":0, "AST":0, "OREB":0, "DREB":0, "STL":0, "BLK":0, "TO":0, "PF":0 } };
     });
     document.getElementById('setupOverlay').style.display = 'none';
-    document.getElementById('oppDisplay').innerText = `${gameState.gameType} • vs ${gameState.opp}`;
+    showOpponent();
     ensureLineup(); commitSync();
 }
 
@@ -862,7 +862,7 @@ function resumeGame() {
     isReadOnly = false; gameState = JSON.parse(localStorage.getItem('ball_current_v2')); 
     document.getElementById('setupOverlay').style.display = 'none'; 
     document.getElementById('teamScore').innerText = gameState.score;
-    document.getElementById('oppDisplay').innerText = `${gameState.gameType} • vs ${gameState.opp}`;
+    showOpponent();
     ensureLineup(); commitSync();
 }
 
@@ -1214,6 +1214,24 @@ function renderSetupHistory() {
     });
 }
 
+// --- OPPONENT NAME ---
+function showOpponent() { document.getElementById('oppDisplay').innerText = `${gameState.gameType} • vs ${gameState.opp} ✏️`; }
+
+// id = a game in Game History. No id = the game being tracked now.
+function renameOpponent(id) {
+    const archives = JSON.parse(localStorage.getItem('ball_archives_v2') || "[]");
+    const saved = id ? archives.find(g => String(g.id) === String(id)) : null;
+    if (id && !saved) return;
+    const name = (prompt('Opponent name:', (saved || gameState).opp) || '').trim();
+    if (!name) return;
+    if (saved) {
+        saved.opp = name;
+        localStorage.setItem('ball_archives_v2', JSON.stringify(archives));
+        renderCoreArchives(); renderSetupHistory(); buildStartupHubAnalytics();
+    }
+    if (!saved || String(gameState.id) === String(id)) { gameState.opp = name; showOpponent(); commitSync(); }
+}
+
 function renderCoreArchives() {
     const list = document.getElementById('archiveList'); list.innerHTML = "";
     let archives = JSON.parse(localStorage.getItem('ball_archives_v2') || "[]");
@@ -1221,7 +1239,7 @@ function renderCoreArchives() {
     archives.forEach(g => {
         list.innerHTML += `<div style="background:var(--bg-surface);padding:15px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
             <div><strong>vs ${g.opp}</strong><div style="font-size:0.75rem;color:var(--text-muted);">${g.date} — ${g.score} pts</div></div>
-            <button class="cta-btn" onclick="loadGameIntoLiveModules(${g.id})">VIEW</button>
+            <div style="display:flex;gap:8px;flex-shrink:0;"><button class="cta-btn secondary-btn" onclick="renameOpponent(${g.id})">EDIT NAME</button><button class="cta-btn" onclick="loadGameIntoLiveModules(${g.id})">VIEW</button></div>
         </div>`;
     });
 }
